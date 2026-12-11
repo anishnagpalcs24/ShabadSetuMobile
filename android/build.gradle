@@ -19,3 +19,15 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+subprojects { sub ->
+    sub.plugins.withId("com.android.library") {
+        sub.android {
+            externalNativeBuild {
+                cmake {
+                    buildStagingDirectory = file("${System.getProperty('java.io.tmpdir')}/shabadsetu_cxx/${sub.name}")
+                }
+            }
+        }
+    }
+}
