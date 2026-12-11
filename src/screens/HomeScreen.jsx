@@ -35,8 +35,6 @@ import {
 } from '../services/libraryStorage';
 import { FONTS, RADII, SPACING } from '../theme/tokens';
 
-const lightLogo = require('../assets/images/logo.png');
-const darkLogo = require('../assets/images/logo-dark.png');
 const sanctuaryImage = require('../assets/images/hero-sanctuary.jpg');
 
 const SectionHeading = ({ title, action, onAction, colors }) => (
@@ -100,8 +98,6 @@ export const HomeScreen = ({ navigation }) => {
   const {
     colors,
     isDark,
-    amritvelaMode,
-    setAmritvelaMode,
     toggleTheme,
   } = useUserPreferences();
   const [menuVisible, setMenuVisible] = useState(false);
@@ -150,8 +146,6 @@ export const HomeScreen = ({ navigation }) => {
     [navigation],
   );
 
-  const darkBranding = isDark || amritvelaMode;
-
   const openReading = () => {
     if (lastReading?.pageNumber) {
       navigation.navigate('ReaderTab', {
@@ -182,54 +176,6 @@ export const HomeScreen = ({ navigation }) => {
       edges={['top']}
       style={[styles.safe, { backgroundColor: colors.background }]}
     >
-      <View
-        style={[
-          styles.header,
-          {
-            backgroundColor: colors.background,
-            borderBottomColor: colors.borderSubtle,
-          },
-        ]}
-      >
-        <View style={styles.brandRow}>
-          <Image
-            source={darkBranding ? darkLogo : lightLogo}
-            style={styles.logo}
-            resizeMode="contain"
-          />
-          <View>
-            <Text style={[styles.brandTitle, { color: colors.text }]}>
-              ShabadSetu
-            </Text>
-            <Text style={[styles.brandSub, { color: colors.accent }]}>
-              ਸ਼ਬਦ ਸੇਤੁ
-            </Text>
-          </View>
-        </View>
-        <View style={styles.headerActions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Toggle light and dark theme"
-            onPress={toggleTheme}
-            style={styles.iconButton}
-          >
-            {isDark ? (
-              <IconSun size={19} color={colors.accent} />
-            ) : (
-              <IconMoon size={19} color={colors.textSecondary} />
-            )}
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open menu"
-            onPress={() => setMenuVisible(true)}
-            style={styles.iconButton}
-          >
-            <IconMenu size={20} color={colors.textSecondary} />
-          </Pressable>
-        </View>
-      </View>
-
       <ScrollView
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={styles.content}
@@ -238,199 +184,68 @@ export const HomeScreen = ({ navigation }) => {
           style={[
             styles.hero,
             {
-              backgroundColor: colors.heroStart,
-              borderColor: colors.border,
+              backgroundColor: colors.background,
             },
           ]}
         >
-          <Image
-            source={sanctuaryImage}
-            resizeMode="cover"
-            style={styles.heroImage}
-          />
-          <Svg
-            pointerEvents="none"
-            width="115%"
-            height="115%"
-            preserveAspectRatio="none"
-            style={styles.heroGradient}
-          >
-            <Defs>
-              <LinearGradient
-                id="homeHeroGradient"
-                x1="0%"
-                y1="0%"
-                x2="0%"
-                y2="100%"
-              >
-                <Stop
-                  offset="0%"
-                  stopColor={colors.heroStart}
-                  stopOpacity={0.9}
-                />
-                <Stop
-                  offset="52%"
-                  stopColor={colors.heroMid}
-                  stopOpacity={0.72}
-                />
-                <Stop
-                  offset="100%"
-                  stopColor={colors.heroEnd}
-                  stopOpacity={0.9}
-                />
-              </LinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill="url(#homeHeroGradient)" />
-          </Svg>
-          <View style={styles.heroForeground}>
-            <Text
-              style={[
-                styles.heroEyebrow,
-                { color: isDark ? colors.accent : '#E5C781' },
-              ]}
+          <View style={styles.heroImageContainer}>
+            <Image
+              source={sanctuaryImage}
+              resizeMode="cover"
+              style={styles.heroImage}
+            />
+            <Svg
+              pointerEvents="none"
+              width="100%"
+              height={64}
+              style={styles.heroImageFade}
             >
-              ੴ ਸਤਿਗੁਰ ਪ੍ਰਸਾਦਿ ॥ · Digital Gurbani Sanctuary
-            </Text>
-            <Text
-              style={[
-                styles.heroTitle,
-                { color: isDark ? colors.text : '#F3EFE4' },
-              ]}
-            >
-              A Complete Digital Home for
-            </Text>
-            <Text
-              style={[
-                styles.heroTitleAccent,
-                { color: isDark ? colors.accent : '#E5C781' },
-              ]}
-            >
-              Sri Guru Granth Sahib Ji
-            </Text>
-            <Text
-              style={[
-                styles.heroSubtitle,
-                {
-                  color: isDark ? colors.textSecondary : '#E5E9E2',
-                },
-              ]}
-            >
-              Read · Search · Listen · Learn — explore authentic Gurbani, daily
-              Nitnem, Sundar Gutka, and audio paath in a focused, ad-free space.
-            </Text>
-            <View style={styles.heroSearchRow}>
-              <TextInput
-                accessibilityLabel="Search Shabad, keyword, or Ang"
-                value={quickSearch}
-                onChangeText={setQuickSearch}
-                onSubmitEditing={submitQuickSearch}
-                returnKeyType="search"
-                placeholder="Search Shabad, keyword, or Ang"
-                placeholderTextColor={
-                  isDark ? colors.textSecondary : '#586358'
-                }
-                style={[
-                  styles.heroSearchInput,
-                  isDark && {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                    borderWidth: 1,
-                    color: colors.text,
-                  },
-                ]}
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Search Gurbani"
-                onPress={submitQuickSearch}
-                style={({ pressed }) => [
-                  styles.heroSearchButton,
-                  { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 },
-                ]}
-              >
-                <IconSearch size={18} color={colors.onPrimary} />
-              </Pressable>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                navigation.navigate('ReaderTab', { source: 'G', ang: 1 })
-              }
-              style={({ pressed }) => [
-                styles.heroPrimaryButton,
-                {
-                  backgroundColor: isDark ? colors.accent : '#C4A259',
-                  opacity: pressed ? 0.84 : 1,
-                },
-              ]}
-            >
-              <IconBookOpen
-                size={18}
-                color={isDark ? colors.onPrimary : '#0E201B'}
-              />
-              <Text
-                style={[
-                  styles.heroPrimaryText,
-                  { color: isDark ? colors.onPrimary : '#0E201B' },
-                ]}
-              >
-                Open Gurbani Reader
-              </Text>
-              <IconArrowRight
-                size={17}
-                color={isDark ? colors.onPrimary : '#0E201B'}
-              />
-            </Pressable>
-            <View style={styles.heroSecondaryRow}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => navigation.navigate('AudioTab')}
-                style={[
-                  styles.heroSecondaryButton,
-                  {
-                    borderColor: isDark
-                      ? colors.border
-                      : 'rgba(229,233,226,0.2)',
-                  },
-                ]}
-              >
-                <IconHeadphones
-                  size={17}
-                  color={isDark ? colors.text : '#E5E9E2'}
-                />
-                <Text
-                  style={[
-                    styles.heroSecondaryText,
-                    { color: isDark ? colors.text : '#E5E9E2' },
-                  ]}
+              <Defs>
+                <LinearGradient
+                  id="homeHeroImageFade"
+                  x1="0%"
+                  y1="0%"
+                  x2="0%"
+                  y2="100%"
                 >
-                  Audio Paath
-                </Text>
+                  <Stop
+                    offset="0%"
+                    stopColor={colors.background}
+                    stopOpacity={0}
+                  />
+                  <Stop
+                    offset="100%"
+                    stopColor={colors.background}
+                    stopOpacity={1}
+                  />
+                </LinearGradient>
+              </Defs>
+              <Rect
+                width="100%"
+                height="100%"
+                fill="url(#homeHeroImageFade)"
+              />
+            </Svg>
+            <View style={styles.heroActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Toggle light and dark theme"
+                onPress={toggleTheme}
+                style={styles.iconButton}
+              >
+                {isDark ? (
+                  <IconSun size={19} color="#000000" />
+                ) : (
+                  <IconMoon size={19} color="#000000" />
+                )}
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                onPress={() => navigation.navigate('Nitnem')}
-                style={[
-                  styles.heroSecondaryButton,
-                  {
-                    borderColor: isDark
-                      ? colors.border
-                      : 'rgba(229,233,226,0.2)',
-                  },
-                ]}
+                accessibilityLabel="Open menu"
+                onPress={() => setMenuVisible(true)}
+                style={styles.iconButton}
               >
-                <IconLayers
-                  size={17}
-                  color={isDark ? colors.text : '#E5E9E2'}
-                />
-                <Text
-                  style={[
-                    styles.heroSecondaryText,
-                    { color: isDark ? colors.text : '#E5E9E2' },
-                  ]}
-                >
-                  Daily Nitnem
-                </Text>
+                <IconMenu size={20} color="#000000" />
               </Pressable>
             </View>
           </View>
@@ -640,23 +455,17 @@ export const HomeScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   flexOne: { flex: 1 },
-  header: {
-    minHeight: 62,
+  heroActions: {
+    minHeight: 48,
     paddingHorizontal: SPACING.base,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    position: 'absolute',
+    top: 0,
+    right: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 1,
+    zIndex: 2,
   },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  logo: { width: 40, height: 40, borderRadius: RADII.sm },
-  brandTitle: {
-    fontFamily: FONTS.editorialSemiBold,
-    fontSize: 18,
-    lineHeight: 22,
-  },
-  brandSub: { fontFamily: FONTS.gurbaniMedium, fontSize: 12, lineHeight: 16 },
-  headerActions: { flexDirection: 'row', gap: 1 },
   iconButton: {
     width: 36,
     height: 40,
@@ -666,39 +475,32 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: SPACING.base,
+    paddingTop: 0,
     paddingBottom: 40,
     gap: SPACING.md,
   },
   hero: {
     overflow: 'hidden',
+    marginHorizontal: -SPACING.base,
+  },
+  heroImageContainer: {
     position: 'relative',
-    borderWidth: 1,
-    borderRadius: RADII.xl,
-    padding: SPACING.base,
-    minHeight: 350,
-    justifyContent: 'flex-end',
-    gap: SPACING.xs,
   },
   heroImage: {
-    position: 'absolute',
-    top: -SPACING.base,
-    right: -SPACING.base,
-    bottom: -SPACING.base,
-    left: -SPACING.base,
-    zIndex: 0,
+    width: '100%',
+    height: 250,
   },
-  heroGradient: {
+  heroImageFade: {
     position: 'absolute',
-    top: -SPACING.base,
-    right: -SPACING.base,
-    bottom: -SPACING.base,
-    left: -SPACING.base,
-    zIndex: 1,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   heroForeground: {
-    position: 'relative',
+    paddingHorizontal: SPACING.base,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.base,
     gap: SPACING.sm,
-    zIndex: 2,
   },
   heroEyebrow: {
     color: '#E5C781',
@@ -735,9 +537,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
     minHeight: 40,
     paddingHorizontal: SPACING.md,
+    borderWidth: 1,
+    borderColor: '#D8E2D9',
     borderRadius: RADII.md,
-    backgroundColor: '#F6F3EA',
-    color: '#343A32',
     fontFamily: FONTS.uiRegular,
     fontSize: 12,
   },

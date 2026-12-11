@@ -31,7 +31,7 @@ export const LIGHT_COLORS = {
 
   // Borders
   border: '#D8E2D9',
-  border_2: '#b1b4b0',
+  border_2: '#1a3b2a',
   borderSubtle: '#E7ECE6',
 
   // Text
@@ -75,45 +75,45 @@ export const LIGHT_COLORS = {
 
 export const DARK_COLORS = {
   primary: '#438FE8',
-heading: '#F1F5FA',
-primaryHover: '#5A9BF0',
-primaryLight: '#0D315B',
-onPrimary: '#FFFFFF',
+  heading: '#F1F5FA',
+  primaryHover: '#5A9BF0',
+  primaryLight: '#0D315B',
+  onPrimary: '#FFFFFF',
 
-scripture: '#F1F5FA',
-teeka: '#A8BBD7',
-selectedBg: '#103878',
+  scripture: '#F1F5FA',
+  teeka: '#A8BBD7',
+  selectedBg: '#103878',
 
-accent: '#438FE8',
-accentHover: '#5A9BF0',
-accentSoft: 'rgba(67, 142, 232, 0.14)',
+  accent: '#438FE8',
+  accentHover: '#5A9BF0',
+  accentSoft: 'rgba(67, 142, 232, 0.14)',
 
-background: '#051226',
-surface: '#062345',
-surfaceHover: '#0A2D50',
-surfaceActive: '#103878',
+  background: '#051226',
+  surface: '#062345',
+  surfaceHover: '#0A2D50',
+  surfaceActive: '#103878',
 
-border: '#1B3A5C',
-borderSubtle: '#142F4D',
+  border: '#1B3A5C',
+  borderSubtle: '#142F4D',
 
-text: '#F1F5FA',
-textSecondary: '#A8BBD7',
-muted: '#849BB9',
+  text: '#F1F5FA',
+  textSecondary: '#A8BBD7',
+  muted: '#849BB9',
 
-success: '#72B995',
-error: '#D46A72',
-errorSoft: 'rgba(212, 106, 114, 0.14)',
+  success: '#72B995',
+  error: '#D46A72',
+  errorSoft: 'rgba(212, 106, 114, 0.14)',
 
-heroStart: '#051226',
-heroMid: '#062345',
-heroEnd: '#051226',
+  heroStart: '#051226',
+  heroMid: '#062345',
+  heroEnd: '#051226',
 
-headerCardBg: '#062345',
-miniPlayerBg: '#062345',
+  headerCardBg: '#062345',
+  miniPlayerBg: '#062345',
 
-modalBackdrop: 'rgba(3, 12, 27, 0.65)',
-dialogBackdrop: 'rgba(3, 12, 27, 0.70)',
-menuBackdrop: 'rgba(3, 12, 27, 0.75)',
+  modalBackdrop: 'rgba(3, 12, 27, 0.65)',
+  dialogBackdrop: 'rgba(3, 12, 27, 0.70)',
+  menuBackdrop: 'rgba(3, 12, 27, 0.75)',
 };
 
 export const AMRITVELA_COLORS = { ...DARK_COLORS };
