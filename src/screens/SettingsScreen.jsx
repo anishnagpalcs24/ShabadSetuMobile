@@ -8,18 +8,29 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { useUserPreferences } from '../context/UserPreferencesContext';
 import { useAudioPlayer } from '../context/AudioPlayerContext';
 import { TransliterationFontSizeControl } from '../components/TransliterationFontSizeControl';
+
 import {
   IconArrowRight,
+  IconBook,
+  IconBookOpen,
   IconBug,
   IconClock,
+  IconHeadphones,
   IconInfo,
   IconMoon,
   IconSun,
 } from '../components/Icons';
-import { FONTS, GURBANI_FONT_SIZES, RADII, SPACING } from '../theme/tokens';
+
+import {
+  FONTS,
+  GURBANI_FONT_SIZES,
+  RADII,
+  SPACING,
+} from '../theme/tokens';
 
 const THEME_OPTIONS = [
   { id: 'light', label: 'Light' },
@@ -36,80 +47,271 @@ const FONT_SIZE_OPTIONS = [
 
 const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
+// --------------------------------------------------
+// REUSABLE SECTION CONTAINER
+// --------------------------------------------------
+
+const SettingsSection = ({
+  title,
+  subtitle,
+  icon: Icon,
+  colors,
+  children,
+}) => (
+  <View
+    style={[
+      styles.sectionCard,
+      {
+        backgroundColor: colors.surface,
+        borderColor: colors.border,
+      },
+    ]}
+  >
+    <View style={styles.sectionHeader}>
+      {Icon ? (
+        <View
+          style={[
+            styles.sectionIcon,
+            { backgroundColor: colors.accentSoft },
+          ]}
+        >
+          <Icon size={19} color={colors.accent} />
+        </View>
+      ) : null}
+
+      <View style={styles.sectionHeadingText}>
+        <Text style={[styles.sectionTitle, { color: colors.heading }]}>
+          {title}
+        </Text>
+
+        {subtitle ? (
+          <Text
+            style={[
+              styles.sectionSubtitle,
+              { color: colors.textSecondary },
+            ]}
+          >
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+
+    {children}
+  </View>
+);
+
+// --------------------------------------------------
+// REUSABLE SETTING ROW
+// --------------------------------------------------
+
+const SettingRow = ({
+  title,
+  description,
+  colors,
+  children,
+  last = false,
+}) => (
+  <View
+    style={[
+      styles.settingRow,
+      !last && {
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: colors.borderSubtle,
+      },
+    ]}
+  >
+    <View style={styles.settingCopy}>
+      <Text style={[styles.itemTitle, { color: colors.text }]}>
+        {title}
+      </Text>
+
+      {description ? (
+        <Text
+          style={[
+            styles.itemDescription,
+            { color: colors.textSecondary },
+          ]}
+        >
+          {description}
+        </Text>
+      ) : null}
+    </View>
+
+    <View style={styles.settingControl}>
+      {children}
+    </View>
+  </View>
+);
+
+// --------------------------------------------------
+// SEGMENT BUTTON
+// --------------------------------------------------
+
+const SegmentButton = ({
+  label,
+  selected,
+  onPress,
+  colors,
+  icon: Icon,
+  compact = false,
+}) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityState={{ selected }}
+    onPress={onPress}
+    style={[
+      compact ? styles.compactSegment : styles.segmentButton,
+      {
+        backgroundColor: selected
+          ? colors.primary
+          : colors.surfaceHover,
+        borderColor: selected
+          ? colors.primary
+          : colors.border,
+      },
+    ]}
+  >
+    {Icon ? (
+      <Icon
+        size={14}
+        color={selected ? colors.onPrimary : colors.accent}
+      />
+    ) : null}
+
+    <Text
+      style={[
+        styles.segmentText,
+        {
+          color: selected
+            ? colors.onPrimary
+            : colors.textSecondary,
+        },
+      ]}
+    >
+      {label}
+    </Text>
+  </Pressable>
+);
+
+// --------------------------------------------------
+// PREFERENCE SWITCH
+// --------------------------------------------------
+
+const PreferenceSwitch = ({
+  value,
+  onValueChange,
+  colors,
+  resolvedTheme,
+}) => (
+  <Switch
+    value={Boolean(value)}
+    onValueChange={onValueChange}
+    trackColor={{
+      false: colors.border,
+      true: colors.primary,
+    }}
+    thumbColor={
+      value
+        ? colors.onPrimary
+        : resolvedTheme === 'dark'
+          ? colors.textSecondary
+          : '#FFFFFF'
+    }
+    ios_backgroundColor={colors.border}
+  />
+);
+
+// --------------------------------------------------
+// SETTINGS SCREEN
+// --------------------------------------------------
+
 export const SettingsScreen = ({ navigation }) => {
   const {
     colors,
     themePreference,
     resolvedTheme,
     setTheme,
+
     fontSize,
     setFontSize,
+
     showGurbani,
     setShowGurbani,
+
     larivaar,
     setLarivaar,
+
     englishTranslation,
     setEnglishTranslation,
+
     punjabiTeeka,
     setPunjabiTeeka,
+
     punjlish,
     setPunjlish,
     punjlishFontSizeId,
     setPunjlishFontSize,
+
     hindiTransliteration,
     setHindiTransliteration,
     hindiTransliterationFontSizeId,
     setHindiTransliterationFontSize,
+
     audioPlaybackSpeed,
   } = useUserPreferences();
 
   const { setPlaybackRate } = useAudioPlayer();
 
-  const previewSize = GURBANI_FONT_SIZES[fontSize] || GURBANI_FONT_SIZES.medium;
+  const previewSize =
+    GURBANI_FONT_SIZES[fontSize] ||
+    GURBANI_FONT_SIZES.medium;
 
+  // Scripture display preferences.
   const toggleItems = [
     {
       key: 'showGurbani',
       title: 'Original Gurbani (Gurmukhi)',
-      desc: 'Show the original scripture independently of transliterations and translations.',
+      desc: 'Display the original scripture independently of translations.',
       value: showGurbani,
       onValueChange: setShowGurbani,
     },
     {
       key: 'larivaar',
       title: 'Larivaar Mode (ਲੜੀਵਾਰ ਸਰੂਪ)',
-      desc: 'Continuous unbroken Gurmukhi script as originally written in historical saroops.',
+      desc: 'Show Gurmukhi words continuously without spaces.',
       value: larivaar,
       onValueChange: setLarivaar,
     },
     {
       key: 'englishTranslation',
-      title: 'English Translations (Sant Singh Khalsa)',
-      desc: 'Show English translations underneath each Gurmukhi verse line.',
+      title: 'English Translation',
+      desc: 'Show the available English translation below each verse.',
       value: englishTranslation,
       onValueChange: setEnglishTranslation,
     },
     {
       key: 'punjabiTeeka',
-      title: 'Punjabi Teeka (Professor Sahib Singh)',
-      desc: 'Show classical Punjabi Gurmat grammar teeka and meanings.',
+      title: 'Punjabi Teeka',
+      desc: 'Show the available Punjabi grammatical explanation and meaning.',
       value: punjabiTeeka,
       onValueChange: setPunjabiTeeka,
     },
   ];
 
+  // Transliteration preferences.
   const transliterationItems = [
     {
       key: 'punjlish',
       title: 'English (Roman) Transliteration',
-      desc: 'Romanized pronunciation guide, shown only where the local source provides it.',
+      desc: 'Show Romanized pronunciation where it is available.',
       value: punjlish,
       onValueChange: setPunjlish,
     },
     {
       key: 'hindiTransliteration',
       title: 'Hindi (Devanagari) Transliteration',
-      desc: 'Devanagari pronunciation guide, shown only where the local source provides it.',
+      desc: 'Show Devanagari pronunciation where it is available.',
       value: hindiTransliteration,
       onValueChange: setHindiTransliteration,
     },
@@ -118,146 +320,152 @@ export const SettingsScreen = ({ navigation }) => {
   return (
     <SafeAreaView
       edges={['bottom']}
-      style={[styles.safe, { backgroundColor: colors.background }]}
+      style={[
+        styles.safe,
+        { backgroundColor: colors.background },
+      ]}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.headerBlock}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        {/* ========================================
+            PAGE INTRODUCTION
+        ======================================== */}
+
+        <View style={styles.pageHeader}>
           <View
-            style={[styles.badgeGold, { backgroundColor: colors.accentSoft }]}
+            style={[
+              styles.headerEyebrow,
+              { backgroundColor: colors.accentSoft },
+            ]}
           >
-            <Text style={[styles.badgeGoldText, { color: colors.accent }]}>
-              ਸੈਟਿੰਗਾਂ
+            <Text
+              style={[
+                styles.headerEyebrowText,
+                { color: colors.accent },
+              ]}
+            >
+              ਸ਼ਬਦ ਸੇਤੁ · PERSONALIZE YOUR EXPERIENCE
             </Text>
           </View>
-          <Text style={[styles.title, { color: colors.text }]}>
-            Settings & Reader Preferences
+
+          <Text
+            style={[
+              styles.pageTitle,
+              { color: colors.heading },
+            ]}
+          >
+            Settings
           </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Customize your visual reading experience, translations, and script
-            styles. All settings are saved automatically on your device.
+
+          <Text
+            style={[
+              styles.pageSubtitle,
+              { color: colors.textSecondary },
+            ]}
+          >
+            Make ShabadSetu comfortable for your reading,
+            listening and daily Gurbani practice. Your
+            preferences are saved automatically.
           </Text>
         </View>
 
-        {/* 1. Appearance */}
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.borderSubtle,
-            },
-          ]}
+        {/* ========================================
+            1. APPEARANCE
+        ======================================== */}
+
+        <SettingsSection
+          title="Appearance"
+          subtitle="Choose how ShabadSetu looks on your device."
+          icon={IconSun}
+          colors={colors}
         >
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Appearance
-          </Text>
-          <View style={styles.fontSizeBlock}>
+          <View style={styles.innerBlock}>
             <Text style={[styles.itemTitle, { color: colors.text }]}>
-              Theme Mode
+              Theme mode
             </Text>
-            <Text style={[styles.itemDesc, { color: colors.textSecondary }]}>
+
+            <Text
+              style={[
+                styles.itemDescription,
+                { color: colors.textSecondary },
+              ]}
+            >
               {themePreference === 'system'
-                ? `Following device theme (currently ${
+                ? `Following your device setting · Currently ${
                     resolvedTheme === 'dark' ? 'Dark' : 'Light'
-                  })`
-                : 'Choose Daylight Warm Ivory, Nighttime Sanctuary, or System default'}
+                  }`
+                : `Currently using ${
+                    themePreference === 'dark' ? 'Dark' : 'Light'
+                  } theme`}
             </Text>
-            <View style={styles.themeSegmentRow}>
-              {THEME_OPTIONS.map(opt => {
-                const selected = themePreference === opt.id;
+
+            <View style={styles.segmentRow}>
+              {THEME_OPTIONS.map(option => {
+                const selected = themePreference === option.id;
+
+                const OptionIcon =
+                  option.id === 'light'
+                    ? IconSun
+                    : option.id === 'dark'
+                      ? IconMoon
+                      : null;
+
                 return (
-                  <Pressable
-                    key={opt.id}
-                    onPress={() => setTheme(opt.id)}
-                    style={[
-                      styles.themeSegmentBtn,
-                      {
-                        backgroundColor: selected
-                          ? colors.primary
-                          : colors.surfaceHover,
-                        borderColor: selected ? colors.primary : colors.border,
-                      },
-                    ]}
-                  >
-                    {opt.id === 'light' && (
-                      <IconSun
-                        size={14}
-                        color={selected ? colors.onPrimary : colors.accent}
-                      />
-                    )}
-                    {opt.id === 'dark' && (
-                      <IconMoon
-                        size={14}
-                        color={selected ? colors.onPrimary : colors.primary}
-                      />
-                    )}
-                    <Text
-                      style={[
-                        styles.sizeBtnText,
-                        { color: selected ? colors.onPrimary : colors.text },
-                      ]}
-                    >
-                      {opt.label}
-                    </Text>
-                  </Pressable>
+                  <SegmentButton
+                    key={option.id}
+                    label={option.label}
+                    icon={OptionIcon}
+                    selected={selected}
+                    onPress={() => setTheme(option.id)}
+                    colors={colors}
+                  />
                 );
               })}
             </View>
           </View>
-        </View>
+        </SettingsSection>
 
-        {/* 2. Gurbani Typography */}
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.borderSubtle,
-            },
-          ]}
+        {/* ========================================
+            2. GURBANI TYPOGRAPHY
+        ======================================== */}
+
+        <SettingsSection
+          title="Gurbani Typography"
+          subtitle="Adjust the scripture text for comfortable reading."
+          icon={IconBookOpen}
+          colors={colors}
         >
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Gurbani Typography
-          </Text>
-
-          <View style={styles.fontSizeBlock}>
+          <View style={styles.innerBlock}>
             <Text style={[styles.itemTitle, { color: colors.text }]}>
-              Gurbani Font Size
+              Gurbani font size
             </Text>
-            <Text style={[styles.itemDesc, { color: colors.textSecondary }]}>
-              Scale the Gurmukhi script for comfortable reading distance
+
+            <Text
+              style={[
+                styles.itemDescription,
+                { color: colors.textSecondary },
+              ]}
+            >
+              Choose the size that feels most comfortable.
             </Text>
-            <View style={styles.sizeSegmentRow}>
-              {FONT_SIZE_OPTIONS.map(sz => {
-                const selected = fontSize === sz.id;
-                return (
-                  <Pressable
-                    key={sz.id}
-                    onPress={() => setFontSize(sz.id)}
-                    style={[
-                      styles.sizeBtn,
-                      {
-                        backgroundColor: selected
-                          ? colors.primary
-                          : colors.surfaceHover,
-                        borderColor: selected ? colors.primary : colors.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.sizeBtnText,
-                        { color: selected ? colors.onPrimary : colors.text },
-                      ]}
-                    >
-                      {sz.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+
+            <View style={styles.fontOptionsRow}>
+              {FONT_SIZE_OPTIONS.map(option => (
+                <SegmentButton
+                  key={option.id}
+                  label={option.label}
+                  selected={fontSize === option.id}
+                  onPress={() => setFontSize(option.id)}
+                  colors={colors}
+                  compact
+                />
+              ))}
             </View>
           </View>
 
+          {/* Live Typography Preview */}
           <View
             style={[
               styles.previewBox,
@@ -268,8 +476,9 @@ export const SettingsScreen = ({ navigation }) => {
             ]}
           >
             <Text style={[styles.previewLabel, { color: colors.muted }]}>
-              Live Typography Preview
+              LIVE PREVIEW
             </Text>
+
             <Text
               style={[
                 styles.previewVerse,
@@ -284,137 +493,159 @@ export const SettingsScreen = ({ navigation }) => {
                 ? 'ੴਸਤਿਨਾਮੁਕਰਤਾਪੁਰਖੁਨਿਰਭਉਨਿਰਵੈਰੁ'
                 : 'ੴ ਸਤਿ ਨਾਮੁ ਕਰਤਾ ਪੁਰਖੁ ਨਿਰਭਉ ਨਿਰਵੈਰੁ'}
             </Text>
+
+            <Text
+              style={[
+                styles.previewCaption,
+                { color: colors.textSecondary },
+              ]}
+            >
+              Gurbani will appear with your selected text size.
+            </Text>
           </View>
-        </View>
+        </SettingsSection>
 
-        {/* 3. Scripture Display */}
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.borderSubtle,
-            },
-          ]}
+        {/* ========================================
+            3. SCRIPTURE DISPLAY
+        ======================================== */}
+
+        <SettingsSection
+          title="Scripture Display"
+          subtitle="Choose which parts of the scripture appear in the reader."
+          icon={IconBook}
+          colors={colors}
         >
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Scripture Display
-          </Text>
-
-          <View style={styles.togglesList}>
-            {toggleItems.map((item, idx) => (
-              <View
+          <View style={styles.rowsGroup}>
+            {toggleItems.map((item, index) => (
+              <SettingRow
                 key={item.key}
-                style={[
-                  styles.toggleRow,
-                  idx < toggleItems.length - 1 && {
-                    borderBottomWidth: 1,
-                    borderBottomColor: colors.borderSubtle,
-                    paddingBottom: SPACING.md,
-                  },
-                ]}
+                title={item.title}
+                description={item.desc}
+                colors={colors}
+                last={index === toggleItems.length - 1}
               >
-                <View style={styles.rowTextCol}>
-                  <Text style={[styles.itemTitle, { color: colors.text }]}>
-                    {item.title}
-                  </Text>
-                  <Text
-                    style={[styles.itemDesc, { color: colors.textSecondary }]}
-                  >
-                    {item.desc}
-                  </Text>
-                </View>
-                <Switch
+                <PreferenceSwitch
                   value={item.value}
                   onValueChange={item.onValueChange}
-                  trackColor={{ false: colors.border, true: colors.primary }}
-                  thumbColor={
-                    resolvedTheme === 'dark' ? colors.accent : '#FFFFFF'
-                  }
+                  colors={colors}
+                  resolvedTheme={resolvedTheme}
                 />
-              </View>
+              </SettingRow>
             ))}
           </View>
-        </View>
+        </SettingsSection>
 
-        {/* 4. Daily Spiritual Routine */}
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.borderSubtle,
-            },
-          ]}
+        {/* ========================================
+            4. DAILY SPIRITUAL ROUTINE
+        ======================================== */}
+
+        <SettingsSection
+          title="Daily Spiritual Routine"
+          subtitle="Build a steady routine for your daily practice."
+          icon={IconClock}
+          colors={colors}
         >
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Daily Spiritual Routine
+          <Text
+            style={[
+              styles.bodyDescription,
+              { color: colors.textSecondary },
+            ]}
+          >
+            Set local reminders for Amritvela, Nitnem and Naam
+            Simran, and manage your daily practice schedule.
           </Text>
-          <Text style={[styles.itemDesc, { color: colors.textSecondary }]}>
-            Set local reminders for Amritvela, Nitnem, Naam Simran and track
-            your daily practice.
-          </Text>
+
           <Pressable
             accessibilityRole="button"
             onPress={() => navigation.navigate('SpiritualRoutine')}
-            style={[
-              styles.routineLink,
+            style={({ pressed }) => [
+              styles.actionCard,
               {
                 backgroundColor: colors.surfaceHover,
                 borderColor: colors.border,
+                opacity: pressed ? 0.8 : 1,
               },
             ]}
           >
-            <IconClock size={17} color={colors.accent} />
-            <Text style={[styles.routineLinkText, { color: colors.text }]}>
-              Manage reminders
-            </Text>
-            <IconArrowRight size={15} color={colors.accent} />
+            <View
+              style={[
+                styles.actionIcon,
+                { backgroundColor: colors.accentSoft },
+              ]}
+            >
+              <IconClock size={18} color={colors.accent} />
+            </View>
+
+            <View style={styles.actionCopy}>
+              <Text
+                style={[
+                  styles.actionTitle,
+                  { color: colors.heading },
+                ]}
+              >
+                Manage reminders
+              </Text>
+
+              <Text
+                style={[
+                  styles.actionSubtitle,
+                  { color: colors.textSecondary },
+                ]}
+              >
+                Amritvela, Nitnem and custom routines
+              </Text>
+            </View>
+
+            <IconArrowRight size={17} color={colors.accent} />
           </Pressable>
-        </View>
+        </SettingsSection>
 
-        {/* 5. Transliteration */}
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.borderSubtle,
-            },
-          ]}
+        {/* ========================================
+            5. TRANSLITERATION
+        ======================================== */}
+
+        <SettingsSection
+          title="Transliteration"
+          subtitle="Display pronunciation guides alongside original Gurbani."
+          icon={IconInfo}
+          colors={colors}
         >
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Transliteration
-          </Text>
-
-          <View style={styles.togglesList}>
-            {transliterationItems.map(item => (
-              <View key={item.key} style={styles.toggleRow}>
-                <View style={styles.rowTextCol}>
-                  <Text style={[styles.itemTitle, { color: colors.text }]}>
-                    {item.title}
-                  </Text>
-                  <Text
-                    style={[styles.itemDesc, { color: colors.textSecondary }]}
-                  >
-                    {item.desc}
-                  </Text>
-                </View>
-                <Switch
+          <View style={styles.rowsGroup}>
+            {transliterationItems.map((item, index) => (
+              <SettingRow
+                key={item.key}
+                title={item.title}
+                description={item.desc}
+                colors={colors}
+                last={index === transliterationItems.length - 1}
+              >
+                <PreferenceSwitch
                   value={item.value}
                   onValueChange={item.onValueChange}
-                  trackColor={{ false: colors.border, true: colors.primary }}
-                  thumbColor={
-                    resolvedTheme === 'dark' ? colors.accent : '#FFFFFF'
-                  }
+                  colors={colors}
+                  resolvedTheme={resolvedTheme}
                 />
-              </View>
+              </SettingRow>
             ))}
           </View>
-          <Text style={[styles.itemDesc, { color: colors.textSecondary }]}>
-            Punjabi Gurmukhi is the original scripture text. Punjabi Teeka is
-            controlled separately above; it is not a transliteration.
-          </Text>
+
+          <View
+            style={[
+              styles.infoNote,
+              { backgroundColor: colors.surfaceHover },
+            ]}
+          >
+            <Text
+              style={[
+                styles.infoNoteText,
+                { color: colors.textSecondary },
+              ]}
+            >
+              Gurmukhi is the original scripture. Punjabi
+              Teeka is a separate explanation, not a
+              transliteration.
+            </Text>
+          </View>
 
           <View style={styles.transliterationSizes}>
             <TransliterationFontSizeControl
@@ -423,6 +654,7 @@ export const SettingsScreen = ({ navigation }) => {
               onChange={setPunjlishFontSize}
               colors={colors}
             />
+
             <TransliterationFontSizeControl
               label="Hindi (Devanagari)"
               value={hindiTransliterationFontSizeId}
@@ -430,233 +662,373 @@ export const SettingsScreen = ({ navigation }) => {
               colors={colors}
             />
           </View>
-        </View>
+        </SettingsSection>
 
-        {/* 5. Audio */}
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.borderSubtle,
-            },
-          ]}
+        {/* ========================================
+            6. AUDIO
+        ======================================== */}
+
+        <SettingsSection
+          title="Audio"
+          subtitle="Set your preferred playback speed for Paath."
+          icon={IconHeadphones}
+          colors={colors}
         >
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Audio
-          </Text>
-          <View style={styles.fontSizeBlock}>
+          <View style={styles.innerBlock}>
             <Text style={[styles.itemTitle, { color: colors.text }]}>
-              Default Playback Speed
+              Default playback speed
             </Text>
-            <Text style={[styles.itemDesc, { color: colors.textSecondary }]}>
-              Applied automatically to Audio Paath sessions and synchronized
-              with the active player
+
+            <Text
+              style={[
+                styles.itemDescription,
+                { color: colors.textSecondary },
+              ]}
+            >
+              Applied to Audio Paath sessions and the active player.
             </Text>
-            <View style={styles.sizeSegmentRow}>
+
+            <View style={styles.speedRow}>
               {PLAYBACK_SPEEDS.map(speed => {
-                const selected = Number(audioPlaybackSpeed || 1) === speed;
+                const selected =
+                  Number(audioPlaybackSpeed || 1) === speed;
+
                 return (
-                  <Pressable
+                  <SegmentButton
                     key={speed}
+                    label={`${speed}x`}
+                    selected={selected}
                     onPress={() => setPlaybackRate(speed)}
-                    style={[
-                      styles.sizeBtn,
-                      {
-                        backgroundColor: selected
-                          ? colors.primary
-                          : colors.surfaceHover,
-                        borderColor: selected ? colors.primary : colors.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.sizeBtnText,
-                        { color: selected ? colors.onPrimary : colors.text },
-                      ]}
-                    >
-                      {speed}x
-                    </Text>
-                  </Pressable>
+                    colors={colors}
+                    compact
+                  />
                 );
               })}
             </View>
           </View>
-        </View>
+        </SettingsSection>
 
-        {/* 6. About & Support */}
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.borderSubtle,
-            },
-          ]}
+        {/* ========================================
+            7. ABOUT AND SUPPORT
+        ======================================== */}
+
+        <SettingsSection
+          title="About & Support"
+          subtitle="App information and ways to share feedback."
+          icon={IconInfo}
+          colors={colors}
         >
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            About & Support
-          </Text>
-
           <View
             style={[
-              styles.supportRow,
+              styles.versionRow,
               { borderBottomColor: colors.borderSubtle },
             ]}
           >
-            <View style={styles.rowTextCol}>
+            <View style={styles.actionCopy}>
               <Text style={[styles.itemTitle, { color: colors.text }]}>
                 App Version
               </Text>
-              <Text style={[styles.itemDesc, { color: colors.textSecondary }]}>
-                Version 1.0 (Build 0.0.1)
+
+              <Text
+                style={[
+                  styles.itemDescription,
+                  { color: colors.textSecondary },
+                ]}
+              >
+                Version 1.0 · Build 0.0.1
+              </Text>
+            </View>
+
+            <View
+              style={[
+                styles.versionBadge,
+                { backgroundColor: colors.accentSoft },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.versionBadgeText,
+                  { color: colors.accent },
+                ]}
+              >
+                SHABADSETU
               </Text>
             </View>
           </View>
 
           <Pressable
+            accessibilityRole="button"
             onPress={() => navigation?.navigate('About')}
-            style={[
-              styles.supportActionRow,
-              { borderBottomColor: colors.borderSubtle },
+            style={({ pressed }) => [
+              styles.supportAction,
+              { opacity: pressed ? 0.7 : 1 },
             ]}
           >
-            <View style={styles.supportLeft}>
-              <IconInfo size={17} color={colors.accent} />
-              <View style={styles.rowTextCol}>
-                <Text style={[styles.itemTitle, { color: colors.text }]}>
-                  About ShabadSetu
-                </Text>
-                <Text
-                  style={[styles.itemDesc, { color: colors.textSecondary }]}
-                >
-                  Offline scripture archive details & credits
-                </Text>
-              </View>
+            <View
+              style={[
+                styles.actionIcon,
+                { backgroundColor: colors.accentSoft },
+              ]}
+            >
+              <IconInfo size={18} color={colors.accent} />
             </View>
-            <IconArrowRight size={16} color={colors.accent} />
+
+            <View style={styles.actionCopy}>
+              <Text
+                style={[
+                  styles.actionTitle,
+                  { color: colors.heading },
+                ]}
+              >
+                About ShabadSetu
+              </Text>
+
+              <Text
+                style={[
+                  styles.actionSubtitle,
+                  { color: colors.textSecondary },
+                ]}
+              >
+                Scripture archive details and credits
+              </Text>
+            </View>
+
+            <IconArrowRight size={17} color={colors.muted} />
           </Pressable>
 
           <Pressable
+            accessibilityRole="button"
             onPress={() => navigation?.navigate('ReportBug')}
-            style={styles.supportActionRowLast}
+            style={({ pressed }) => [
+              styles.supportAction,
+              styles.supportActionLast,
+              { opacity: pressed ? 0.7 : 1 },
+            ]}
           >
-            <View style={styles.supportLeft}>
-              <IconBug size={17} color={colors.accent} />
-              <View style={styles.rowTextCol}>
-                <Text style={[styles.itemTitle, { color: colors.text }]}>
-                  Report a Bug
-                </Text>
-                <Text
-                  style={[styles.itemDesc, { color: colors.textSecondary }]}
-                >
-                  Share feedback or attach offline diagnostics
-                </Text>
-              </View>
+            <View
+              style={[
+                styles.actionIcon,
+                { backgroundColor: colors.accentSoft },
+              ]}
+            >
+              <IconBug size={18} color={colors.accent} />
             </View>
-            <IconArrowRight size={16} color={colors.accent} />
+
+            <View style={styles.actionCopy}>
+              <Text
+                style={[
+                  styles.actionTitle,
+                  { color: colors.heading },
+                ]}
+              >
+                Report a Bug
+              </Text>
+
+              <Text
+                style={[
+                  styles.actionSubtitle,
+                  { color: colors.textSecondary },
+                ]}
+              >
+                Share feedback or report an issue
+              </Text>
+            </View>
+
+            <IconArrowRight size={17} color={colors.muted} />
           </Pressable>
-        </View>
+        </SettingsSection>
+
+        {/* FOOTER */}
+        <Text style={[styles.footerText, { color: colors.muted }]}>
+          Made with devotion · ਸ਼ਬਦ ਸੇਤੁ
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );
 };
 
+// --------------------------------------------------
+// STYLES
+// --------------------------------------------------
+
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
   },
+
   scrollContent: {
-    padding: SPACING.base,
-    paddingBottom: 110,
-    gap: SPACING.base,
+    paddingHorizontal: SPACING.base,
+    paddingTop: SPACING.lg,
+    paddingBottom: 120,
+    gap: SPACING.md,
   },
-  headerBlock: {
-    gap: SPACING.sm,
+
+  // Page introduction
+  pageHeader: {
+    gap: 8,
+    paddingBottom: SPACING.sm,
   },
-  badgeGold: {
+
+  headerEyebrow: {
     alignSelf: 'flex-start',
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: RADII.full,
   },
-  badgeGoldText: {
-    fontFamily: FONTS.gurbaniMedium,
-    fontSize: 12,
+
+  headerEyebrowText: {
+    fontFamily: FONTS.uiBold,
+    fontSize: 9,
+    letterSpacing: 0.7,
   },
-  title: {
+
+  pageTitle: {
     fontFamily: FONTS.editorialSemiBold,
-    fontSize: 24,
+    fontSize: 28,
   },
-  subtitle: {
+
+  pageSubtitle: {
     fontFamily: FONTS.uiRegular,
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 20,
   },
-  card: {
+
+  // Section cards
+  sectionCard: {
     borderRadius: RADII.lg,
     borderWidth: 1,
     padding: SPACING.base,
     gap: SPACING.md,
   },
-  sectionTitle: {
-    fontFamily: FONTS.editorialSemiBold,
-    fontSize: 18,
-  },
-  rowBetween: {
+
+  sectionHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     gap: SPACING.md,
-    paddingBottom: SPACING.md,
-    borderBottomWidth: 1,
+    marginBottom: 2,
   },
-  rowTextCol: {
+
+  sectionIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: RADII.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  sectionHeadingText: {
     flex: 1,
-    gap: 2,
+    gap: 3,
   },
-  itemTitle: {
-    fontFamily: FONTS.uiSemiBold,
-    fontSize: 14,
+
+  sectionTitle: {
+    fontFamily: FONTS.editorialSemiBold,
+    fontSize: 17,
   },
-  itemDesc: {
+
+  sectionSubtitle: {
     fontFamily: FONTS.uiRegular,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 11,
+    lineHeight: 16,
   },
-  themeBtn: {
+
+  // Setting text and rows
+  innerBlock: {
+    gap: SPACING.sm,
+  },
+
+  rowsGroup: {
+    gap: 0,
+  },
+
+  settingRow: {
+    minHeight: 75,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 8,
-    borderRadius: RADII.md,
-    borderWidth: 1,
+    justifyContent: 'space-between',
+    gap: SPACING.md,
+    paddingVertical: SPACING.md,
   },
-  themeBtnText: {
+
+  settingCopy: {
+    flex: 1,
+    gap: 4,
+  },
+
+  settingControl: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  itemTitle: {
     fontFamily: FONTS.uiSemiBold,
     fontSize: 13,
+    lineHeight: 19,
   },
-  fontSizeBlock: {
-    gap: SPACING.sm,
+
+  itemDescription: {
+    fontFamily: FONTS.uiRegular,
+    fontSize: 11,
+    lineHeight: 17,
   },
-  sizeSegmentRow: {
+
+  bodyDescription: {
+    fontFamily: FONTS.uiRegular,
+    fontSize: 12,
+    lineHeight: 19,
+  },
+
+  // Segmented controls
+  segmentRow: {
+    flexDirection: 'row',
+    gap: 7,
+    marginTop: 5,
+  },
+
+  fontOptionsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: SPACING.sm,
-    marginTop: 4,
+    gap: 7,
+    marginTop: 5,
   },
-  sizeBtn: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 7,
+
+  speedRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 7,
+    marginTop: 5,
+  },
+
+  segmentButton: {
+    flex: 1,
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 5,
     borderRadius: RADII.md,
     borderWidth: 1,
   },
-  sizeBtnText: {
-    fontFamily: FONTS.uiSemiBold,
-    fontSize: 12,
+
+  compactSegment: {
+    minHeight: 36,
+    minWidth: 49,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    borderRadius: RADII.md,
+    borderWidth: 1,
   },
+
+  segmentText: {
+    fontFamily: FONTS.uiSemiBold,
+    fontSize: 11,
+  },
+
+  // Typography preview
   previewBox: {
     padding: SPACING.base,
     borderRadius: RADII.md,
@@ -664,84 +1036,118 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.sm,
   },
+
   previewLabel: {
-    fontFamily: FONTS.uiMedium,
-    fontSize: 11,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    fontFamily: FONTS.uiBold,
+    fontSize: 9,
+    letterSpacing: 0.8,
   },
+
   previewVerse: {
     fontFamily: FONTS.gurbaniRegular,
     textAlign: 'center',
   },
-  themeSegmentRow: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
-    marginTop: 4,
+
+  previewCaption: {
+    fontFamily: FONTS.uiRegular,
+    fontSize: 10,
+    textAlign: 'center',
   },
-  themeSegmentBtn: {
-    flex: 1,
+
+  // Action cards and links
+  actionCard: {
+    minHeight: 67,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 9,
-    paddingHorizontal: SPACING.sm,
+    gap: SPACING.md,
     borderRadius: RADII.md,
     borderWidth: 1,
+    padding: SPACING.md,
   },
-  supportRow: {
-    paddingBottom: SPACING.sm,
-    borderBottomWidth: 1,
-  },
-  supportActionRow: {
-    flexDirection: 'row',
+
+  actionIcon: {
+    width: 39,
+    height: 39,
+    borderRadius: RADII.md,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: SPACING.md,
-    paddingVertical: SPACING.xs,
-    paddingBottom: SPACING.md,
-    borderBottomWidth: 1,
+    justifyContent: 'center',
   },
-  supportActionRowLast: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+
+  actionCopy: {
+    flex: 1,
+    gap: 3,
+  },
+
+  actionTitle: {
+    fontFamily: FONTS.uiSemiBold,
+    fontSize: 13,
+  },
+
+  actionSubtitle: {
+    fontFamily: FONTS.uiRegular,
+    fontSize: 10,
+    lineHeight: 15,
+  },
+
+  // Transliteration
+  infoNote: {
+    padding: SPACING.md,
+    borderRadius: RADII.md,
+  },
+
+  infoNoteText: {
+    fontFamily: FONTS.uiRegular,
+    fontSize: 11,
+    lineHeight: 17,
+  },
+
+  transliterationSizes: {
     gap: SPACING.md,
     paddingTop: SPACING.xs,
   },
-  supportLeft: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-  },
-  togglesList: {
-    gap: SPACING.md,
-  },
-  routineLink: {
-    minHeight: 44,
-    marginTop: SPACING.md,
-    paddingHorizontal: SPACING.md,
-    borderWidth: 1,
-    borderRadius: RADII.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  routineLinkText: {
-    flex: 1,
-    fontFamily: FONTS.uiMedium,
-    fontSize: 13,
-  },
-  transliterationSizes: {
-    gap: SPACING.md,
-  },
-  toggleRow: {
+
+  // About and support
+  versionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: SPACING.md,
+    paddingBottom: SPACING.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+
+  versionBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: RADII.full,
+  },
+
+  versionBadgeText: {
+    fontFamily: FONTS.uiBold,
+    fontSize: 9,
+    letterSpacing: 0.5,
+  },
+
+  supportAction: {
+    minHeight: 67,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'transparent',
+    paddingVertical: SPACING.sm,
+  },
+
+  supportActionLast: {
+    borderBottomWidth: 0,
+    paddingBottom: 0,
+  },
+
+  footerText: {
+    fontFamily: FONTS.gurbaniMedium,
+    fontSize: 12,
+    textAlign: 'center',
+    paddingVertical: SPACING.md,
   },
 });
 

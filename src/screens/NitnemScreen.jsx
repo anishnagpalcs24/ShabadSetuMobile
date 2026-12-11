@@ -1,57 +1,101 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { useUserPreferences } from '../context/UserPreferencesContext';
 import { getCoreNitnemBanis } from '../data/nitnem';
-import { IconBook, IconBookOpen, IconLayers } from '../components/Icons';
 import { FONTS, RADII, SPACING } from '../theme/tokens';
 
 export const NitnemScreen = ({ navigation }) => {
-  const { colors, isDark } = useUserPreferences();
+  const { colors } = useUserPreferences();
   const coreBanis = getCoreNitnemBanis();
 
   return (
     <SafeAreaView
       edges={['top']}
-      style={[styles.safe, { backgroundColor: colors.background }]}
+      style={[
+        styles.safe,
+        { backgroundColor: colors.background },
+      ]}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
         {/* Header */}
-        <View style={styles.header}>
-          <View
+        <View
+          style={[
+            styles.header,
+            { borderBottomColor: colors.borderSubtle },
+          ]}
+        >
+          <Text
             style={[
-              styles.badge,
-              {
-                backgroundColor: colors.accentSoft,
-                borderColor: colors.accent,
-              },
+              styles.invocation,
+              { color: colors.textSecondary },
             ]}
           >
-            <Text style={[styles.badgeText, { color: colors.accent }]}>
-              ਨਿਤਨੇਮ • Nitnem
-            </Text>
-          </View>
-          <Text style={[styles.title, { color: colors.heading }]}>
+            ੴ ਸਤਿਗੁਰ ਪ੍ਰਸਾਦਿ ॥
+          </Text>
+
+          <Text
+            style={[
+              styles.headerTitle,
+              { color: colors.heading },
+            ]}
+          >
+            ਨਿਤਨੇਮ
+          </Text>
+
+          <Text
+            style={[
+              styles.headerSubtitle,
+              { color: colors.textSecondary },
+            ]}
+          >
             Daily Nitnem Prayers
           </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Daily devotional prayers recited by Sikhs at designated times
-            throughout the day for mindfulness and devotion.
-          </Text>
         </View>
 
-        <View style={styles.sectionHeader}>
-          <IconLayers size={20} color={colors.accent} />
-          <Text style={[styles.sectionTitle, { color: colors.heading }]}>
-            Essential Daily Nitnem
-          </Text>
+        {/* All Banis Tab */}
+        <View
+          style={[
+            styles.tabs,
+            { borderBottomColor: colors.borderSubtle },
+          ]}
+        >
+          <View style={styles.activeTab}>
+            <Text
+              style={[
+                styles.tabText,
+                { color: colors.accent },
+              ]}
+            >
+              All Banis
+            </Text>
+
+            <View
+              style={[
+                styles.activeIndicator,
+                { backgroundColor: colors.accent },
+              ]}
+            />
+          </View>
         </View>
 
-        {/* 2-Column Bani Grid */}
-        <View style={styles.grid}>
+        {/* Bani List */}
+        <View style={styles.baniList}>
           {coreBanis.map((bani) => (
             <Pressable
               key={bani.id}
+              accessibilityRole="button"
+              accessibilityLabel={`Open ${bani.english}`}
               onPress={() =>
                 navigation.navigate('BaniReader', {
                   baniId: bani.id,
@@ -59,88 +103,58 @@ export const NitnemScreen = ({ navigation }) => {
                 })
               }
               style={({ pressed }) => [
-                styles.card,
+                styles.baniRow,
                 {
-                  backgroundColor: colors.surface,
-                  borderColor: pressed ? colors.accent : colors.border,
+                  borderBottomColor: colors.borderSubtle,
+                  backgroundColor: pressed
+                    ? colors.surfaceHover
+                    : 'transparent',
                 },
               ]}
             >
-              <IconBookOpen
-                size={24}
-                color={isDark ? colors.accent : colors.primary}
-              />
-              <Text
-                style={[
-                  styles.cardGurmukhi,
-                  { color: isDark ? colors.text : colors.primary },
-                ]}
-              >
-                {bani.name}
-              </Text>
-              <Text
-                style={[styles.cardEnglish, { color: colors.textSecondary }]}
-              >
-                {bani.english}
-              </Text>
-              <View
-                style={[
-                  styles.timePill,
-                  {
-                    backgroundColor: colors.surfaceHover,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <Text style={[styles.timeText, { color: colors.muted }]}>
+              <View style={styles.baniDetails}>
+                <Text
+                  style={[
+                    styles.baniName,
+                    { color: colors.scripture },
+                  ]}
+                  numberOfLines={2}
+                >
+                  {bani.name}
+                </Text>
+
+                <Text
+                  style={[
+                    styles.baniEnglish,
+                    { color: colors.textSecondary },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {bani.english}
+                </Text>
+              </View>
+
+              <View style={styles.rowRight}>
+                <Text
+                  style={[
+                    styles.baniTime,
+                    { color: colors.muted },
+                  ]}
+                >
                   {bani.time}
+                </Text>
+
+                <Text
+                  style={[
+                    styles.arrow,
+                    { color: colors.muted },
+                  ]}
+                >
+                  ›
                 </Text>
               </View>
             </Pressable>
           ))}
-        </View>
-
-        {/* Sundar Gutka Banner */}
-        <View
-          style={[
-            styles.banner,
-            {
-              backgroundColor: colors.surfaceHover,
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.badge,
-              {
-                backgroundColor: colors.accentSoft,
-                borderColor: colors.accent,
-                alignSelf: 'flex-start',
-              },
-            ]}
-          >
-            <Text style={[styles.badgeText, { color: colors.accent }]}>
-              ਸੁੰਦਰ ਗੁਟਕਾ ਸਾਹਿਬ
-            </Text>
-          </View>
-          <Text style={[styles.bannerTitle, { color: colors.heading }]}>
-            Looking for more Banis?
-          </Text>
-          <Text style={[styles.bannerDesc, { color: colors.textSecondary }]}>
-            Explore our complete Sundar Gutka containing all 17 traditional
-            compositions including Sukhmani Sahib, Asa Ki Vaar, Shabad Hazare,
-            Salok Mahalla 9, Dukh Bhanjani Sahib, Ardaas, and more.
-          </Text>
-          <Pressable
-            onPress={() => navigation.navigate('SundarGutkaTab')}
-            style={[styles.bannerBtn, { backgroundColor: colors.primary }]}
-          >
-            <IconBook size={16} color={colors.onPrimary} />
-            <Text style={[styles.bannerBtnText, { color: colors.onPrimary }]}>
-              Open Sundar Gutka
-            </Text>
-          </Pressable>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -148,116 +162,118 @@ export const NitnemScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
+  safe: {
+    flex: 1,
+  },
+
   scrollContent: {
-    padding: SPACING.base,
+    paddingHorizontal: SPACING.base,
     paddingBottom: SPACING.xxxl,
   },
+
+  // Header
   header: {
     alignItems: 'center',
-    marginBottom: SPACING.xl,
+    paddingTop: SPACING.xl,
+    paddingBottom: SPACING.lg,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  badge: {
-    borderWidth: 1,
-    borderRadius: RADII.xs,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    marginBottom: 8,
-  },
-  badgeText: {
-    fontFamily: FONTS.uiSemiBold,
-    fontSize: 12,
-  },
-  title: {
-    fontFamily: FONTS.editorialSemiBold,
-    fontSize: 26,
-    textAlign: 'center',
-    marginBottom: 6,
-  },
-  subtitle: {
-    fontFamily: FONTS.uiRegular,
-    fontSize: 13.5,
-    lineHeight: 20,
-    textAlign: 'center',
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: SPACING.base,
-  },
-  sectionTitle: {
-    fontFamily: FONTS.editorialSemiBold,
-    fontSize: 20,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 12,
-    marginBottom: SPACING.xl,
-  },
-  card: {
-    width: '48%',
-    borderWidth: 1,
-    borderRadius: RADII.lg,
-    paddingVertical: 16,
-    paddingHorizontal: 10,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 156,
-  },
-  cardGurmukhi: {
+
+  invocation: {
     fontFamily: FONTS.gurbaniBold,
-    fontSize: 17,
-    textAlign: 'center',
-    marginTop: 8,
-    includeFontPadding: true,
+    fontSize: 15,
+    marginBottom: 12,
   },
-  cardEnglish: {
+
+  headerTitle: {
+    fontFamily: FONTS.gurbaniBold,
+    fontSize: 29,
+    textAlign: 'center',
+  },
+
+  headerSubtitle: {
     fontFamily: FONTS.uiRegular,
     fontSize: 12,
-    textAlign: 'center',
-    marginVertical: 4,
+    marginTop: 6,
   },
-  timePill: {
-    borderWidth: 1,
-    borderRadius: RADII.sm,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  timeText: {
-    fontFamily: FONTS.uiMedium,
-    fontSize: 10.5,
-    textAlign: 'center',
-  },
-  banner: {
-    borderWidth: 1,
-    borderRadius: RADII.lg,
-    padding: SPACING.base,
-  },
-  bannerTitle: {
-    fontFamily: FONTS.editorialSemiBold,
-    fontSize: 18,
+
+  // All Banis Tab
+  tabs: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
     marginBottom: 4,
   },
-  bannerDesc: {
-    fontFamily: FONTS.uiRegular,
-    fontSize: 13,
-    lineHeight: 19,
-    marginBottom: SPACING.md,
-  },
-  bannerBtn: {
-    flexDirection: 'row',
+
+  activeTab: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    borderRadius: RADII.md,
-    paddingVertical: 11,
+    paddingVertical: 15,
+    position: 'relative',
   },
-  bannerBtnText: {
+
+  tabText: {
     fontFamily: FONTS.uiSemiBold,
-    fontSize: 13.5,
+    fontSize: 13,
+  },
+
+  activeIndicator: {
+    position: 'absolute',
+    bottom: -1,
+    left: 0,
+    right: 0,
+    height: 2,
+  },
+
+  // Bani List
+  baniList: {
+    width: '100%',
+  },
+
+  baniRow: {
+    minHeight: 76,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 9,
+    paddingVertical: 13,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderRadius: RADII.xs,
+  },
+
+  baniDetails: {
+    flex: 1,
+    marginRight: 10,
+  },
+
+  baniName: {
+    fontFamily: FONTS.gurbaniBold,
+    fontSize: 19,
+    lineHeight: 30,
+    includeFontPadding: true,
+  },
+
+  baniEnglish: {
+    fontFamily: FONTS.uiRegular,
+    fontSize: 11,
+    marginTop: 3,
+  },
+
+  rowRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+  },
+
+  baniTime: {
+    fontFamily: FONTS.uiMedium,
+    fontSize: 10,
+  },
+
+  arrow: {
+    fontSize: 25,
+    lineHeight: 27,
+    fontWeight: '300',
   },
 });
 

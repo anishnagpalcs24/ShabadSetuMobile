@@ -1,3 +1,4 @@
+
 import React, {
   useCallback,
   useEffect,
@@ -5,35 +6,48 @@ import React, {
   useRef,
   useState,
 } from 'react';
+
 import {
   BackHandler,
   FlatList,
   Keyboard,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { useUserPreferences } from '../context/UserPreferencesContext';
 import { useReader } from '../context/ReaderContext';
+
 import {
   getAvailableOfflineSources,
   getOfflineRaags,
   searchOfflineScripture,
 } from '../services/scriptureDb';
+
 import {
   GRANTH_SOURCES,
   isEnglishSearchType,
   SEARCH_TYPES,
   shouldUseNativeSearchKeyboard,
 } from '../utils/sources';
+
 import { PunjabiKeyboard } from '../components/PunjabiKeyboard';
 import { removeLastGurmukhiGrapheme } from '../utils/unicodeText';
-import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
+
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '../components/StateViews';
+
 import {
   IconArrowRight,
   IconCheck,
@@ -41,9 +55,14 @@ import {
   IconKeyboard,
   IconSearch,
 } from '../components/Icons';
+
 import { FONTS, RADII, SPACING } from '../theme/tokens';
 
 const RESULTS_LIMIT = 25;
+
+// --------------------------------------------------
+// SEARCH SCREEN
+// --------------------------------------------------
 
 export const SearchScreen = ({ navigation, route }) => {
   const {
@@ -53,12 +72,19 @@ export const SearchScreen = ({ navigation, route }) => {
     hindiTransliteration,
     hindiTransliterationFontSize,
   } = useUserPreferences();
+
   const { navigateToAng } = useReader();
 
-  const incomingQuery = route?.params?.q ?? route?.params?.initialQuery ?? '';
-  const rawType = route?.params?.type ?? route?.params?.initialType;
+  const incomingQuery =
+    route?.params?.q ?? route?.params?.initialQuery ?? '';
+
+  const rawType =
+    route?.params?.type ?? route?.params?.initialType;
+
   const parsedParamType =
-    rawType !== undefined && rawType !== null && !Number.isNaN(Number(rawType))
+    rawType !== undefined &&
+    rawType !== null &&
+    !Number.isNaN(Number(rawType))
       ? Number(rawType)
       : null;
 
@@ -66,25 +92,35 @@ export const SearchScreen = ({ navigation, route }) => {
     parsedParamType !== null
       ? parsedParamType
       : incomingQuery && /[a-zA-Z]/.test(incomingQuery)
-      ? 3
-      : 0;
+        ? 3
+        : 0;
+
+  // -----------------------------------------------
+  // STATE
+  // -----------------------------------------------
 
   const [query, setQuery] = useState(incomingQuery);
   const [searchType, setSearchType] = useState(derivedInitialType);
-  const [source, setSource] = useState(route?.params?.source || 'G');
+  const [source, setSource] = useState(
+    route?.params?.source || 'G',
+  );
+
   const [ang, setAng] = useState('');
   const [skip, setSkip] = useState(0);
 
   const [results, setResults] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   const [showKeyboard, setShowKeyboard] = useState(false);
   const [showSourceModal, setShowSourceModal] = useState(false);
+
   const [raagOptions, setRaagOptions] = useState([]);
   const [raagOptionsLoading, setRaagOptionsLoading] = useState(false);
   const [raagOptionsError, setRaagOptionsError] = useState('');
+
   const [availableSources, setAvailableSources] = useState({
     G: { available: true, count: 60555, maxPage: 1430 },
     D: { available: true, count: 67758, maxPage: 1428 },
@@ -97,48 +133,111 @@ export const SearchScreen = ({ navigation, route }) => {
   const listRef = useRef(null);
   const searchRequestIdRef = useRef(0);
 
+  // -----------------------------------------------
+  // ACTIVE SEARCH INFORMATION
+  // -----------------------------------------------
+
+  const activeTypeInfo = useMemo(
+    () =>
+      SEARCH_TYPES.find(type => type.id === searchType) ||
+      SEARCH_TYPES[0],
+    [searchType],
+  );
+
+  const activeSourceInfo = useMemo(
+    () =>
+      GRANTH_SOURCES.find(item => item.code === source) ||
+      GRANTH_SOURCES[0],
+    [source],
+  );
+
+  const isEnglishSearch = isEnglishSearchType(searchType);
+
+  const hasActiveFilters =
+    source !== 'G' ||
+    Boolean(ang) ||
+    searchType !== 0;
+
+  // -----------------------------------------------
+  // LOAD RAAG OPTIONS
+  // -----------------------------------------------
+
   const loadRaagOptions = useCallback(async () => {
     setRaagOptionsLoading(true);
     setRaagOptionsError('');
+
     try {
-      setRaagOptions(await getOfflineRaags('G'));
+      const raags = await getOfflineRaags('G');
+      setRaagOptions(raags || []);
     } catch (loadError) {
-      console.error('Unable to load the offline Raag index.', loadError);
-      setRaagOptionsError('The local Raag index could not be loaded.');
+      console.error(
+        'Unable to load the offline Raag index.',
+        loadError,
+      );
+
+      setRaagOptionsError(
+        'The local Raag index could not be loaded.',
+      );
     } finally {
       setRaagOptionsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (searchType !== 8) return;
-    loadRaagOptions();
+    if (searchType === 8) {
+      loadRaagOptions();
+    }
   }, [loadRaagOptions, searchType]);
 
-  // Inspect live SQLite table availability for source filtering
+  // -----------------------------------------------
+  // CHECK OFFLINE SCRIPTURE SOURCES
+  // -----------------------------------------------
+
   useEffect(() => {
     let active = true;
+
     getAvailableOfflineSources()
       .then(availability => {
-        if (active && availability && Object.keys(availability).length > 0) {
+        if (
+          active &&
+          availability &&
+          Object.keys(availability).length > 0
+        ) {
           setAvailableSources(availability);
         }
       })
-      .catch(() => {});
+      .catch(loadError => {
+        console.error(
+          'Unable to inspect offline scripture sources.',
+          loadError,
+        );
+      });
+
     return () => {
       active = false;
     };
   }, []);
 
-  // Sync incoming navigation params from Home quick search
+  // -----------------------------------------------
+  // SYNC HOME SCREEN SEARCH PARAMETERS
+  // -----------------------------------------------
+
   useEffect(() => {
-    const paramQ = route?.params?.q ?? route?.params?.initialQuery;
-    const paramT = route?.params?.type ?? route?.params?.initialType;
+    const paramQ =
+      route?.params?.q ?? route?.params?.initialQuery;
+
+    const paramT =
+      route?.params?.type ?? route?.params?.initialType;
+
     const paramSource = route?.params?.source;
 
-    if (paramQ !== undefined || route?.params?.fromHomeNonce !== undefined) {
+    if (
+      paramQ !== undefined ||
+      route?.params?.fromHomeNonce !== undefined
+    ) {
       const nextQ = paramQ ?? '';
       let nextType = 0;
+
       if (
         paramT !== undefined &&
         paramT !== null &&
@@ -153,11 +252,15 @@ export const SearchScreen = ({ navigation, route }) => {
       setSearchType(nextType);
       setSkip(0);
 
-      if (paramSource && availableSources[paramSource]?.available) {
+      if (
+        paramSource &&
+        availableSources[paramSource]?.available
+      ) {
         setSource(paramSource);
       }
 
       setShowKeyboard(false);
+
       if (!isEnglishSearchType(nextType)) {
         Keyboard.dismiss();
         inputRef.current?.blur();
@@ -173,19 +276,10 @@ export const SearchScreen = ({ navigation, route }) => {
     availableSources,
   ]);
 
-  const activeTypeInfo = useMemo(
-    () => SEARCH_TYPES.find(t => t.id === searchType) || SEARCH_TYPES[0],
-    [searchType],
-  );
+  // -----------------------------------------------
+  // ANDROID BACK BUTTON
+  // -----------------------------------------------
 
-  const activeSourceInfo = useMemo(
-    () => GRANTH_SOURCES.find(s => s.code === source) || GRANTH_SOURCES[0],
-    [source],
-  );
-
-  const isEnglishSearch = isEnglishSearchType(searchType);
-
-  // Android hardware back closes modals/keyboard cleanly before navigating away
   useFocusEffect(
     useCallback(() => {
       const subscription = BackHandler.addEventListener(
@@ -195,37 +289,48 @@ export const SearchScreen = ({ navigation, route }) => {
             setShowSourceModal(false);
             return true;
           }
+
           if (showKeyboard) {
             setShowKeyboard(false);
             return true;
           }
+
           return false;
         },
       );
+
       return () => subscription.remove();
     }, [showSourceModal, showKeyboard]),
   );
 
-  // Debounced offline SQLite search (400ms website parity + stale request guard)
+  // -----------------------------------------------
+  // OFFLINE SQLITE SEARCH
+  // -----------------------------------------------
+
   useEffect(() => {
     const trimmed = (query || '').trim();
+
     if (!trimmed) {
       searchRequestIdRef.current += 1;
+
       setResults([]);
       setTotalCount(0);
       setLoading(false);
       setError(null);
+
       return;
     }
 
     let cancelled = false;
+
     const requestId = ++searchRequestIdRef.current;
+
     setLoading(true);
     setError(null);
 
     const timer = setTimeout(async () => {
       try {
-        const res = await searchOfflineScripture({
+        const response = await searchOfflineScripture({
           query: trimmed,
           searchType,
           source,
@@ -233,20 +338,32 @@ export const SearchScreen = ({ navigation, route }) => {
           limit: RESULTS_LIMIT,
           offset: skip,
         });
-        if (!cancelled && requestId === searchRequestIdRef.current) {
-          setResults(res.results || []);
-          setTotalCount(res.total || 0);
+
+        if (
+          !cancelled &&
+          requestId === searchRequestIdRef.current
+        ) {
+          setResults(response.results || []);
+          setTotalCount(response.total || 0);
         }
-      } catch (err) {
-        if (!cancelled && requestId === searchRequestIdRef.current) {
+      } catch (searchError) {
+        if (
+          !cancelled &&
+          requestId === searchRequestIdRef.current
+        ) {
           setError(
-            err?.message || 'Error occurred while searching offline scripture.',
+            searchError?.message ||
+              'Error occurred while searching offline scripture.',
           );
+
           setResults([]);
           setTotalCount(0);
         }
       } finally {
-        if (!cancelled && requestId === searchRequestIdRef.current) {
+        if (
+          !cancelled &&
+          requestId === searchRequestIdRef.current
+        ) {
           setLoading(false);
         }
       }
@@ -258,28 +375,38 @@ export const SearchScreen = ({ navigation, route }) => {
     };
   }, [query, searchType, source, ang, skip]);
 
+  // -----------------------------------------------
+  // KEYBOARD HANDLERS
+  // -----------------------------------------------
+
   const handleToggleKeyboard = () => {
-    setShowKeyboard(prev => {
-      const next = !prev;
+    setShowKeyboard(previous => {
+      const next = !previous;
+
       if (next) {
         Keyboard.dismiss();
         inputRef.current?.blur();
       } else if (isEnglishSearch) {
         setTimeout(() => inputRef.current?.focus(), 60);
       }
+
       return next;
     });
   };
 
   const handleCloseKeyboard = () => {
     setShowKeyboard(false);
+
     if (isEnglishSearch) {
       setTimeout(() => inputRef.current?.focus(), 60);
     }
   };
 
-  const handleKeyboardPress = useCallback(char => {
-    setQuery(prev => (prev ? prev + char : char));
+  const handleKeyboardPress = useCallback(character => {
+    setQuery(previous =>
+      previous ? previous + character : character,
+    );
+
     setSkip(0);
   }, []);
 
@@ -299,19 +426,51 @@ export const SearchScreen = ({ navigation, route }) => {
     inputRef.current?.blur();
   }, []);
 
+  // -----------------------------------------------
+  // SEARCH TYPE SELECTION
+  // -----------------------------------------------
+
+  const handleSelectSearchType = type => {
+    const nextIsEnglish = isEnglishSearchType(type.id);
+
+    setSearchType(type.id);
+    setSkip(0);
+    setShowKeyboard(false);
+
+    if (nextIsEnglish) {
+      Keyboard.dismiss();
+      setTimeout(() => inputRef.current?.focus(), 80);
+    } else {
+      Keyboard.dismiss();
+      inputRef.current?.blur();
+    }
+  };
+
+  // -----------------------------------------------
+  // RESET FILTERS
+  // -----------------------------------------------
+
   const handleClearFilters = () => {
     setSearchType(0);
     setSource('G');
     setAng('');
     setSkip(0);
+    setShowKeyboard(false);
+
     Keyboard.dismiss();
     inputRef.current?.blur();
   };
 
+  // -----------------------------------------------
+  // OPEN SCRIPTURE RESULT
+  // -----------------------------------------------
+
   const handleSelectResult = item => {
     const targetSource = item.source || source || 'G';
     const targetPage = parseInt(item.pageNumber, 10) || 1;
+
     navigateToAng(targetSource, targetPage);
+
     navigation.navigate('ReaderTab', {
       source: targetSource,
       ang: targetPage,
@@ -320,40 +479,131 @@ export const SearchScreen = ({ navigation, route }) => {
     });
   };
 
+  // -----------------------------------------------
+  // SELECT RAAG
+  // -----------------------------------------------
+
+  const handleSelectRaag = raag => {
+    setQuery(raag);
+    setSkip(0);
+    setShowKeyboard(false);
+
+    Keyboard.dismiss();
+  };
+
+  // -----------------------------------------------
+  // SEARCH HEADER
+  // -----------------------------------------------
+
   const renderSearchHeader = () => (
     <View style={styles.headerWrapper}>
+
+      {/* Heading */}
       <View style={styles.pageTitleBlock}>
-        <Text style={[styles.pageTitle, { color: colors.text }]}>
+        <View
+          style={[
+            styles.headingEyebrow,
+            { backgroundColor: colors.accentSoft },
+          ]}
+        >
+          <IconSearch size={13} color={colors.accent} />
+
+          <Text
+            style={[
+              styles.headingEyebrowText,
+              { color: colors.accent },
+            ]}
+          >
+            GURBANI DISCOVERY
+          </Text>
+        </View>
+
+        <Text
+          style={[
+            styles.pageTitle,
+            { color: colors.heading },
+          ]}
+        >
           Search Gurbani
         </Text>
-        <Text style={[styles.pageSubtitle, { color: colors.textSecondary }]}>
-          Search offline by first letters in Gurmukhi, full words, English
-          keywords, or scripture sources.
+
+        <Text
+          style={[
+            styles.pageSubtitle,
+            { color: colors.textSecondary },
+          ]}
+        >
+          Discover sacred verses across scripture, by Gurmukhi
+          letters, words, English meaning and Raag.
         </Text>
       </View>
 
+      {/* Main Search Card */}
       <View
         style={[
           styles.searchCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+          },
         ]}
       >
+        <View style={styles.searchCardHeading}>
+          <Text
+            style={[
+              styles.cardSectionTitle,
+              { color: colors.heading },
+            ]}
+          >
+            Search the Scriptures
+          </Text>
+
+          <View
+            style={[
+              styles.offlineBadge,
+              { backgroundColor: colors.accentSoft },
+            ]}
+          >
+            <View
+              style={[
+                styles.offlineDot,
+                { backgroundColor: colors.success },
+              ]}
+            />
+
+            <Text
+              style={[
+                styles.offlineBadgeText,
+                { color: colors.success },
+              ]}
+            >
+              OFFLINE
+            </Text>
+          </View>
+        </View>
+
+        {/* Search Input */}
         <View
           style={[
             styles.inputRow,
             {
               backgroundColor: colors.surfaceHover,
-              borderColor: showKeyboard ? colors.primary : colors.border,
+              borderColor: showKeyboard
+                ? colors.primary
+                : colors.border,
             },
           ]}
         >
           <Pressable
             onPress={handleToggleKeyboard}
             hitSlop={8}
-            accessibilityLabel="Toggle Punjabi Keyboard"
+            accessibilityLabel="Toggle Punjabi keyboard"
             style={styles.searchIconAdornment}
           >
-            <IconSearch size={18} color={colors.accent} />
+            <IconSearch
+              size={19}
+              color={colors.accent}
+            />
           </Pressable>
 
           <TextInput
@@ -365,7 +615,11 @@ export const SearchScreen = ({ navigation, route }) => {
               setSkip(0);
             }}
             onPressIn={() => {
-              if (!isEnglishSearch && searchType !== 8 && !showKeyboard) {
+              if (
+                !isEnglishSearch &&
+                searchType !== 8 &&
+                !showKeyboard
+              ) {
                 Keyboard.dismiss();
                 setShowKeyboard(true);
               }
@@ -381,7 +635,9 @@ export const SearchScreen = ({ navigation, route }) => {
               showKeyboard,
             )}
             placeholder={
-              searchType === 8 ? 'Choose a Raag below' : activeTypeInfo.placeholder
+              searchType === 8
+                ? 'Choose a Raag below'
+                : activeTypeInfo.placeholder
             }
             placeholderTextColor={colors.muted}
             returnKeyType="search"
@@ -391,7 +647,10 @@ export const SearchScreen = ({ navigation, route }) => {
               styles.mainInput,
               {
                 color: colors.text,
-                fontFamily: searchType === 8 ? FONTS.uiRegular : FONTS.gurbaniRegular,
+                fontFamily:
+                  searchType === 8
+                    ? FONTS.uiRegular
+                    : FONTS.gurbaniRegular,
               },
             ]}
           />
@@ -400,17 +659,26 @@ export const SearchScreen = ({ navigation, route }) => {
             <Pressable
               onPress={handleToggleKeyboard}
               hitSlop={6}
-              accessibilityLabel="Toggle Gurmukhi Keyboard"
+              accessibilityLabel="Toggle Gurmukhi keyboard"
               style={[
-                styles.iconActionBtn,
+                styles.keyboardButton,
                 {
-                  backgroundColor: showKeyboard ? colors.primary : 'transparent',
+                  backgroundColor: showKeyboard
+                    ? colors.primary
+                    : colors.surface,
+                  borderColor: showKeyboard
+                    ? colors.primary
+                    : colors.border,
                 },
               ]}
             >
               <IconKeyboard
-                size={18}
-                color={showKeyboard ? colors.onPrimary : colors.textSecondary}
+                size={19}
+                color={
+                  showKeyboard
+                    ? colors.onPrimary
+                    : colors.textSecondary
+                }
               />
             </Pressable>
           )}
@@ -421,57 +689,89 @@ export const SearchScreen = ({ navigation, route }) => {
                 setQuery('');
                 setSkip(0);
               }}
-              hitSlop={6}
+              hitSlop={7}
               accessibilityLabel="Clear search"
-              style={styles.iconActionBtn}
+              style={styles.clearButton}
             >
-              <IconClose size={16} color={colors.muted} />
+              <IconClose
+                size={17}
+                color={colors.muted}
+              />
             </Pressable>
           )}
         </View>
 
+        {/* Active Search Mode */}
+        <View style={styles.activeModeRow}>
+          <Text
+            style={[
+              styles.activeModeLabel,
+              { color: colors.muted },
+            ]}
+          >
+            SEARCHING BY
+          </Text>
+
+          <Text
+            style={[
+              styles.activeModeValue,
+              { color: colors.accent },
+            ]}
+            numberOfLines={1}
+          >
+            {activeTypeInfo.label}
+          </Text>
+        </View>
+
+        {/* Custom Punjabi Keyboard */}
         {showKeyboard && (
-          <PunjabiKeyboard
-            onKeyPress={handleKeyboardPress}
-            onBackspace={handleKeyboardBackspace}
-            onClear={handleKeyboardClear}
-            onSearch={handleKeyboardSearch}
-            onClose={handleCloseKeyboard}
-          />
+          <View style={styles.keyboardContainer}>
+            <PunjabiKeyboard
+              onKeyPress={handleKeyboardPress}
+              onBackspace={handleKeyboardBackspace}
+              onClear={handleKeyboardClear}
+              onSearch={handleKeyboardSearch}
+              onClose={handleCloseKeyboard}
+            />
+          </View>
         )}
 
+        {/* Search Methods */}
         <View style={styles.sectionBlock}>
-          <Text style={[styles.filterHeading, { color: colors.muted }]}>
-            SEARCH TYPE MODE
+          <Text
+            style={[
+              styles.filterHeading,
+              { color: colors.textSecondary },
+            ]}
+          >
+            SEARCH METHOD
           </Text>
-          <View style={styles.modeGrid}>
-            {SEARCH_TYPES.map(t => {
-              const isActive = searchType === t.id;
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.modeScroll}
+          >
+            {SEARCH_TYPES.map(type => {
+              const active = searchType === type.id;
+
               return (
                 <Pressable
-                  key={t.id}
-                  onPress={() => {
-                    const nextIsEnglish = isEnglishSearchType(t.id);
-                    setSearchType(t.id);
-                    setSkip(0);
-                    setShowKeyboard(false);
-                    if (nextIsEnglish) {
-                      setShowKeyboard(false);
-                      setTimeout(() => inputRef.current?.focus(), 80);
-                    } else {
-                      Keyboard.dismiss();
-                      inputRef.current?.blur();
-                    }
-                  }}
+                  key={type.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => handleSelectSearchType(type)}
                   style={[
                     styles.modePill,
                     {
-                      backgroundColor: isActive
+                      backgroundColor: active
                         ? colors.primary
                         : colors.surfaceHover,
-                      borderColor: isActive
+
+                      borderColor: active
                         ? colors.primary
-                        : colors.borderSubtle,
+                        : colors.border,
                     },
                   ]}
                 >
@@ -479,100 +779,203 @@ export const SearchScreen = ({ navigation, route }) => {
                     style={[
                       styles.modePillText,
                       {
-                        color: isActive
+                        color: active
                           ? colors.onPrimary
                           : colors.textSecondary,
                       },
                     ]}
                   >
-                    {t.label}
+                    {type.label}
                   </Text>
                 </Pressable>
               );
             })}
-          </View>
+          </ScrollView>
         </View>
 
+        {/* Advanced Filters */}
         <View
-          style={[styles.filtersRow, { borderTopColor: colors.borderSubtle }]}
+          style={[
+            styles.filtersContainer,
+            { borderTopColor: colors.borderSubtle },
+          ]}
         >
-          <View style={styles.filterGroup}>
-            <Text style={[styles.filterLabel, { color: colors.textSecondary }]}>
-              Scripture:
-            </Text>
-            <Pressable
-              onPress={() => setShowSourceModal(true)}
-              style={[
-                styles.pickerBtn,
-                {
-                  backgroundColor: colors.surfaceHover,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
+          <Text
+            style={[
+              styles.filterHeading,
+              { color: colors.textSecondary },
+            ]}
+          >
+            REFINE YOUR SEARCH
+          </Text>
+
+          <View style={styles.filtersRow}>
+            {/* Scripture Source */}
+            <View style={styles.filterGroup}>
               <Text
-                numberOfLines={1}
-                style={[styles.pickerText, { color: colors.text }]}
+                style={[
+                  styles.filterLabel,
+                  { color: colors.muted },
+                ]}
               >
-                {activeSourceInfo.name} ▾
+                Scripture
               </Text>
-            </Pressable>
-          </View>
 
-          <View style={styles.filterGroup}>
-            <Text style={[styles.filterLabel, { color: colors.textSecondary }]}>
-              Ang:
-            </Text>
-            <TextInput
-              value={ang}
-              onChangeText={val => {
-                setAng(val.replace(/[^0-9]/g, ''));
-                setSkip(0);
-              }}
-              keyboardType="number-pad"
-              placeholder="Any"
-              placeholderTextColor={colors.muted}
-              style={[
-                styles.angFilterInput,
-                {
-                  backgroundColor: colors.surfaceHover,
-                  borderColor: colors.border,
-                  color: colors.text,
-                },
-              ]}
-            />
-          </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setShowSourceModal(true)}
+                style={[
+                  styles.pickerBtn,
+                  {
+                    backgroundColor: colors.surfaceHover,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.pickerText,
+                    { color: colors.text },
+                  ]}
+                >
+                  {activeSourceInfo.name}
+                </Text>
 
-          {(source !== 'G' || Boolean(ang) || searchType !== 0) && (
-            <Pressable onPress={handleClearFilters} style={styles.resetBtn}>
-              <Text style={[styles.resetText, { color: colors.accent }]}>
-                Reset Filters
+                <Text
+                  style={[
+                    styles.pickerArrow,
+                    { color: colors.accent },
+                  ]}
+                >
+                  ▾
+                </Text>
+              </Pressable>
+            </View>
+
+            {/* Ang Filter */}
+            <View style={styles.filterGroup}>
+              <Text
+                style={[
+                  styles.filterLabel,
+                  { color: colors.muted },
+                ]}
+              >
+                Ang
               </Text>
-            </Pressable>
-          )}
+
+              <TextInput
+                value={ang}
+                onChangeText={value => {
+                  setAng(value.replace(/[^0-9]/g, ''));
+                  setSkip(0);
+                }}
+                keyboardType="number-pad"
+                placeholder="Any"
+                placeholderTextColor={colors.muted}
+                style={[
+                  styles.angFilterInput,
+                  {
+                    backgroundColor: colors.surfaceHover,
+                    borderColor: colors.border,
+                    color: colors.text,
+                  },
+                ]}
+              />
+            </View>
+
+            {hasActiveFilters && (
+              <Pressable
+                onPress={handleClearFilters}
+                style={styles.resetBtn}
+              >
+                <Text
+                  style={[
+                    styles.resetText,
+                    { color: colors.accent },
+                  ]}
+                >
+                  Reset
+                </Text>
+              </Pressable>
+            )}
+          </View>
         </View>
       </View>
 
-      {!loading && !error && query.trim().length > 0 && results.length > 0 && (
-        <View style={styles.countHeader}>
-          <Text style={[styles.countText, { color: colors.textSecondary }]}>
-            Found {totalCount} matching verses
-          </Text>
-          <Text style={[styles.countText, { color: colors.muted }]}>
-            {activeTypeInfo.label}
-          </Text>
-        </View>
-      )}
+      {/* Search Result Count */}
+      {!loading &&
+        !error &&
+        query.trim().length > 0 &&
+        results.length > 0 && (
+          <View
+            style={[
+              styles.countHeader,
+              { borderBottomColor: colors.borderSubtle },
+            ]}
+          >
+            <View>
+              <Text
+                style={[
+                  styles.countTitle,
+                  { color: colors.heading },
+                ]}
+              >
+                Search Results
+              </Text>
+
+              <Text
+                style={[
+                  styles.countText,
+                  { color: colors.textSecondary },
+                ]}
+              >
+                {totalCount.toLocaleString()} matching verses
+              </Text>
+            </View>
+
+            <View
+              style={[
+                styles.resultModeBadge,
+                { backgroundColor: colors.accentSoft },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.resultModeText,
+                  { color: colors.accent },
+                ]}
+              >
+                {activeTypeInfo.label}
+              </Text>
+            </View>
+          </View>
+        )}
     </View>
   );
 
+  // -----------------------------------------------
+  // EMPTY, LOADING AND RAAG STATES
+  // -----------------------------------------------
+
   const renderEmptyOrStatus = () => {
     if (loading) {
-      return <LoadingState message="Searching the sacred scripture..." />;
+      return (
+        <View style={styles.statusContainer}>
+          <LoadingState message="Searching the sacred scripture..." />
+        </View>
+      );
     }
+
     if (error) {
-      return <ErrorState message={error} />;
+      return (
+        <View style={styles.statusContainer}>
+          <ErrorState message={error} />
+        </View>
+      );
     }
+
+    // Raag Browser
     if (searchType === 8 && !query.trim()) {
       return (
         <View
@@ -580,25 +983,55 @@ export const SearchScreen = ({ navigation, route }) => {
             styles.raagBrowser,
             {
               backgroundColor: colors.surface,
-              borderColor: colors.borderSubtle,
+              borderColor: colors.border,
             },
           ]}
         >
-          <Text style={[styles.readyTitle, { color: colors.text }]}>
-            Browse by Raag
+          <View
+            style={[
+              styles.raagIcon,
+              { backgroundColor: colors.accentSoft },
+            ]}
+          >
+            <IconSearch
+              size={21}
+              color={colors.accent}
+            />
+          </View>
+
+          <Text
+            style={[
+              styles.readyTitle,
+              { color: colors.heading },
+            ]}
+          >
+            Explore Gurbani by Raag
           </Text>
-          <Text style={[styles.readyText, { color: colors.textSecondary }]}>
-            Choose a Raag in the local Sri Guru Granth Sahib Ji index.
+
+          <Text
+            style={[
+              styles.readyText,
+              { color: colors.textSecondary },
+            ]}
+          >
+            Select a Raag to discover verses from the local
+            Sri Guru Granth Sahib Ji index.
           </Text>
+
           {raagOptionsLoading ? (
-            <LoadingState message="Loading Raags from offline scripture…" />
+            <LoadingState message="Loading Raags from offline scripture..." />
           ) : raagOptionsError ? (
             <Pressable
               accessibilityRole="button"
               onPress={loadRaagOptions}
               style={styles.raagRetry}
             >
-              <Text style={[styles.raagRetryText, { color: colors.error }]}>
+              <Text
+                style={[
+                  styles.raagRetryText,
+                  { color: colors.error },
+                ]}
+              >
                 {raagOptionsError} Tap to retry.
               </Text>
             </Pressable>
@@ -608,12 +1041,7 @@ export const SearchScreen = ({ navigation, route }) => {
                 <Pressable
                   key={raag}
                   accessibilityRole="button"
-                  onPress={() => {
-                    setQuery(raag);
-                    setSkip(0);
-                    setShowKeyboard(false);
-                    Keyboard.dismiss();
-                  }}
+                  onPress={() => handleSelectRaag(raag)}
                   style={[
                     styles.raagOption,
                     {
@@ -622,9 +1050,19 @@ export const SearchScreen = ({ navigation, route }) => {
                     },
                   ]}
                 >
-                  <Text style={[styles.raagOptionText, { color: colors.text }]}>
+                  <Text
+                    style={[
+                      styles.raagOptionText,
+                      { color: colors.text },
+                    ]}
+                  >
                     {raag}
                   </Text>
+
+                  <IconArrowRight
+                    size={14}
+                    color={colors.accent}
+                  />
                 </Pressable>
               ))}
             </View>
@@ -632,6 +1070,8 @@ export const SearchScreen = ({ navigation, route }) => {
         </View>
       );
     }
+
+    // Initial Search State
     if (!query.trim()) {
       return (
         <View
@@ -639,7 +1079,7 @@ export const SearchScreen = ({ navigation, route }) => {
             styles.readyCard,
             {
               backgroundColor: colors.surface,
-              borderColor: colors.borderSubtle,
+              borderColor: colors.border,
             },
           ]}
         >
@@ -649,22 +1089,60 @@ export const SearchScreen = ({ navigation, route }) => {
               { backgroundColor: colors.accentSoft },
             ]}
           >
-            <IconSearch size={26} color={colors.accent} />
+            <IconSearch
+              size={26}
+              color={colors.accent}
+            />
           </View>
-          <Text style={[styles.readyTitle, { color: colors.text }]}>
-            Ready to Search Gurbani
+
+          <Text
+            style={[
+              styles.readyTitle,
+              { color: colors.heading },
+            ]}
+          >
+            Discover Gurbani
           </Text>
-          <Text style={[styles.readyText, { color: colors.textSecondary }]}>
-            Type First Letters of any shabad line (e.g. ਸ ਗ or s g), full
-            Gurmukhi words, or English translation keywords above.
+
+          <Text
+            style={[
+              styles.readyText,
+              { color: colors.textSecondary },
+            ]}
+          >
+            Search using Gurmukhi letters, complete Shabad
+            words, English keywords or the Raag of a verse.
           </Text>
+
+          <View style={styles.suggestionRow}>
+            {['First Letters', 'Full Words', 'English'].map(item => (
+              <View
+                key={item}
+                style={[
+                  styles.suggestionPill,
+                  { backgroundColor: colors.surfaceHover },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.suggestionText,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  {item}
+                </Text>
+              </View>
+            ))}
+          </View>
         </View>
       );
     }
+
+    // No Results
     return (
       <EmptyState
         title={`No verses found for "${query}"`}
-        message="Try switching to 'First Letter (Anywhere)', verifying spelling, or broadening your search terms."
+        message="Try First Letter (Anywhere), verify the spelling, or broaden your search."
         actionLabel="Try First-Letter Anywhere"
         onAction={() => {
           setSearchType(1);
@@ -673,6 +1151,10 @@ export const SearchScreen = ({ navigation, route }) => {
       />
     );
   };
+
+  // -----------------------------------------------
+  // PAGINATION
+  // -----------------------------------------------
 
   const renderFooter = () => {
     if (
@@ -683,122 +1165,227 @@ export const SearchScreen = ({ navigation, route }) => {
     ) {
       return null;
     }
+
     const startItem = skip + 1;
-    const endItem = Math.min(skip + RESULTS_LIMIT, totalCount);
+    const endItem = Math.min(
+      skip + RESULTS_LIMIT,
+      totalCount,
+    );
+
     const hasPrev = skip > 0;
     const hasNext = skip + RESULTS_LIMIT < totalCount;
 
     return (
-      <View style={styles.paginationRow}>
+      <View
+        style={[
+          styles.paginationContainer,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+          },
+        ]}
+      >
         <Pressable
           disabled={!hasPrev}
           onPress={() => {
-            setSkip(prev => Math.max(prev - RESULTS_LIMIT, 0));
-            listRef.current?.scrollToOffset({ offset: 0, animated: true });
+            setSkip(previous =>
+              Math.max(previous - RESULTS_LIMIT, 0),
+            );
+
+            listRef.current?.scrollToOffset({
+              offset: 0,
+              animated: true,
+            });
           }}
           style={[
             styles.pageBtn,
             {
-              backgroundColor: colors.surface,
+              backgroundColor: colors.surfaceHover,
               borderColor: colors.border,
-              opacity: hasPrev ? 1 : 0.45,
+              opacity: hasPrev ? 1 : 0.4,
             },
           ]}
         >
-          <Text style={[styles.pageBtnText, { color: colors.text }]}>
-            Previous Page
+          <Text
+            style={[
+              styles.pageBtnText,
+              { color: colors.text },
+            ]}
+          >
+            Previous
           </Text>
         </Pressable>
 
-        <Text style={[styles.pageSummaryText, { color: colors.muted }]}>
-          {startItem}–{endItem} of {totalCount}
-        </Text>
+        <View style={styles.pageSummary}>
+          <Text
+            style={[
+              styles.pageSummaryText,
+              { color: colors.heading },
+            ]}
+          >
+            {startItem}–{endItem}
+          </Text>
+
+          <Text
+            style={[
+              styles.pageSummaryCaption,
+              { color: colors.muted },
+            ]}
+          >
+            of {totalCount}
+          </Text>
+        </View>
 
         <Pressable
           disabled={!hasNext}
           onPress={() => {
-            setSkip(prev => prev + RESULTS_LIMIT);
-            listRef.current?.scrollToOffset({ offset: 0, animated: true });
+            setSkip(previous => previous + RESULTS_LIMIT);
+
+            listRef.current?.scrollToOffset({
+              offset: 0,
+              animated: true,
+            });
           }}
           style={[
             styles.pageBtn,
             {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              opacity: hasNext ? 1 : 0.45,
+              backgroundColor: hasNext
+                ? colors.primary
+                : colors.surfaceHover,
+              borderColor: hasNext
+                ? colors.primary
+                : colors.border,
+              opacity: hasNext ? 1 : 0.4,
             },
           ]}
         >
-          <Text style={[styles.pageBtnText, { color: colors.text }]}>
-            Next Page
+          <Text
+            style={[
+              styles.pageBtnText,
+              {
+                color: hasNext
+                  ? colors.onPrimary
+                  : colors.text,
+              },
+            ]}
+          >
+            Next
           </Text>
+
+          <IconArrowRight
+            size={14}
+            color={hasNext ? colors.onPrimary : colors.text}
+          />
         </Pressable>
       </View>
     );
   };
 
+  // -----------------------------------------------
+  // RESULT CARD
+  // -----------------------------------------------
+
   const renderItem = ({ item }) => (
     <Pressable
+      accessibilityRole="button"
       onPress={() => handleSelectResult(item)}
       style={({ pressed }) => [
         styles.resultCard,
         {
-          backgroundColor: colors.surface,
-          borderColor: pressed ? colors.accent : colors.borderSubtle,
+          backgroundColor: pressed
+            ? colors.surfaceHover
+            : colors.surface,
+          borderColor: colors.border,
+          opacity: pressed ? 0.9 : 1,
         },
       ]}
     >
-      <View style={styles.resultTextCol}>
-        <Text style={[styles.resultVerse, { color: colors.scripture }]}>
-          {item.verse}
-        </Text>
-        {punjlish && Boolean(item.transliteration) && (
-          <Text
-            style={[
-              styles.resultTranslit,
-              {
-                color: colors.textSecondary,
-                fontSize: punjlishFontSize,
-                lineHeight: Math.round(punjlishFontSize * 1.5),
-              },
-            ]}
-          >
-            {item.transliteration}
-          </Text>
-        )}
-        {hindiTransliteration && Boolean(item.hindiTransliteration) && (
-          <Text
-            style={[
-              styles.resultTranslit,
-              {
-                color: colors.textSecondary,
-                fontSize: hindiTransliterationFontSize,
-                lineHeight: Math.round(hindiTransliterationFontSize * 1.55),
-              },
-            ]}
-          >
-            {item.hindiTransliteration}
-          </Text>
-        )}
-      </View>
+      <View style={styles.resultAccent} />
 
-      <View style={styles.resultMetaCol}>
-        <View
-          style={[styles.angBadge, { backgroundColor: colors.surfaceHover }]}
-        >
-          <Text style={[styles.angBadgeText, { color: colors.primary }]}>
-            ਅੰਗ {item.pageNumber || '—'}
+      <View style={styles.resultInner}>
+        <View style={styles.resultTextCol}>
+          <Text
+            style={[
+              styles.resultVerse,
+              { color: colors.scripture },
+            ]}
+          >
+            {item.verse}
           </Text>
+
+          {punjlish && Boolean(item.transliteration) && (
+            <Text
+              style={[
+                styles.resultTranslit,
+                {
+                  color: colors.textSecondary,
+                  fontSize: punjlishFontSize,
+                  lineHeight: Math.round(
+                    punjlishFontSize * 1.5,
+                  ),
+                },
+              ]}
+            >
+              {item.transliteration}
+            </Text>
+          )}
+
+          {hindiTransliteration &&
+            Boolean(item.hindiTransliteration) && (
+              <Text
+                style={[
+                  styles.resultTranslit,
+                  {
+                    color: colors.textSecondary,
+                    fontSize: hindiTransliterationFontSize,
+                    lineHeight: Math.round(
+                      hindiTransliterationFontSize * 1.55,
+                    ),
+                  },
+                ]}
+              >
+                {item.hindiTransliteration}
+              </Text>
+            )}
         </View>
-        <IconArrowRight size={16} color={colors.accent} />
+
+        <View style={styles.resultMetaCol}>
+          <View
+            style={[
+              styles.angBadge,
+              { backgroundColor: colors.accentSoft },
+            ]}
+          >
+            <Text
+              style={[
+                styles.angBadgeText,
+                { color: colors.accent },
+              ]}
+            >
+              ਅੰਗ {item.pageNumber || '—'}
+            </Text>
+          </View>
+
+          <IconArrowRight
+            size={17}
+            color={colors.accent}
+          />
+        </View>
       </View>
     </Pressable>
   );
 
+  // -----------------------------------------------
+  // MAIN SCREEN
+  // -----------------------------------------------
+
   return (
     <SafeAreaView
       edges={['top']}
-      style={[styles.safe, { backgroundColor: colors.background }]}
+      style={[
+        styles.safe,
+        { backgroundColor: colors.background },
+      ]}
     >
       <FlatList
         ref={listRef}
@@ -811,8 +1398,13 @@ export const SearchScreen = ({ navigation, route }) => {
         ListEmptyComponent={renderEmptyOrStatus()}
         ListFooterComponent={renderFooter()}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContent}
       />
+
+      {/* -------------------------------------------
+          SCRIPTURE SOURCE MODAL
+      ------------------------------------------- */}
 
       <Modal
         visible={showSourceModal}
@@ -830,34 +1422,69 @@ export const SearchScreen = ({ navigation, route }) => {
           <View
             style={[
               styles.modalCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
             ]}
           >
             <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: colors.text }]}>
-                Select Scripture Source
-              </Text>
-              <Pressable onPress={() => setShowSourceModal(false)}>
-                <IconClose size={18} color={colors.textSecondary} />
+              <View style={styles.modalHeading}>
+                <Text
+                  style={[
+                    styles.modalTitle,
+                    { color: colors.heading },
+                  ]}
+                >
+                  Scripture Sources
+                </Text>
+
+                <Text
+                  style={[
+                    styles.modalSubtitle,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  Choose a scripture collection
+                </Text>
+              </View>
+
+              <Pressable
+                onPress={() => setShowSourceModal(false)}
+                hitSlop={8}
+                style={[
+                  styles.modalClose,
+                  { backgroundColor: colors.surfaceHover },
+                ]}
+              >
+                <IconClose
+                  size={18}
+                  color={colors.textSecondary}
+                />
               </Pressable>
             </View>
-            {GRANTH_SOURCES.map(s => {
-              const selected = s.code === source;
-              const availability = availableSources[s.code];
+
+            {GRANTH_SOURCES.map(item => {
+              const selected = item.code === source;
+              const availability = availableSources[item.code];
+
               const isAvailable = availability
                 ? availability.available
-                : s.code !== 'A';
+                : item.code !== 'A';
+
               const pageLabel =
-                availability?.maxPage > 0 ? availability.maxPage : s.totalPages;
+                availability?.maxPage > 0
+                  ? availability.maxPage
+                  : item.totalPages;
+
               return (
                 <Pressable
-                  key={s.code}
+                  key={item.code}
                   disabled={!isAvailable}
                   onPress={() => {
-                    if (!isAvailable) {
-                      return;
-                    }
-                    setSource(s.code);
+                    if (!isAvailable) return;
+
+                    setSource(item.code);
                     setSkip(0);
                     setShowSourceModal(false);
                   }}
@@ -865,20 +1492,35 @@ export const SearchScreen = ({ navigation, route }) => {
                     styles.sourceOption,
                     {
                       backgroundColor: selected
-                        ? colors.selectedBg
-                        : 'transparent',
-                      borderColor: colors.borderSubtle,
-                      opacity: isAvailable ? 1 : 0.48,
+                        ? colors.surfaceHover
+                        : colors.surface,
+
+                      borderColor: selected
+                        ? colors.accent
+                        : colors.border,
+
+                      opacity: isAvailable ? 1 : 0.45,
                     },
                   ]}
                 >
                   <View style={styles.sourceOptionText}>
-                    <Text style={[styles.sourceName, { color: colors.text }]}>
-                      {s.name}
+                    <Text
+                      style={[
+                        styles.sourceName,
+                        { color: colors.heading },
+                      ]}
+                    >
+                      {item.name}
                     </Text>
-                    <Text style={[styles.sourceDesc, { color: colors.muted }]}>
+
+                    <Text
+                      style={[
+                        styles.sourceDesc,
+                        { color: colors.textSecondary },
+                      ]}
+                    >
                       {isAvailable
-                        ? `${pageLabel} Angs • ${
+                        ? `${pageLabel} Angs · ${
                             availability?.count
                               ? `${availability.count.toLocaleString()} lines offline`
                               : 'Offline ready'
@@ -886,7 +1528,20 @@ export const SearchScreen = ({ navigation, route }) => {
                         : 'Not included in offline database'}
                     </Text>
                   </View>
-                  {selected && <IconCheck size={18} color={colors.primary} />}
+
+                  {selected && (
+                    <View
+                      style={[
+                        styles.sourceCheck,
+                        { backgroundColor: colors.accentSoft },
+                      ]}
+                    >
+                      <IconCheck
+                        size={17}
+                        color={colors.accent}
+                      />
+                    </View>
+                  )}
                 </Pressable>
               );
             })}
@@ -897,140 +1552,308 @@ export const SearchScreen = ({ navigation, route }) => {
   );
 };
 
+// --------------------------------------------------
+// STYLES
+// --------------------------------------------------
+
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
   },
+
   listContent: {
-    padding: SPACING.base,
-    paddingBottom: 110,
+    paddingHorizontal: SPACING.base,
+    paddingTop: SPACING.md,
+    paddingBottom: 130,
   },
+
   headerWrapper: {
-    gap: SPACING.md,
-    marginBottom: SPACING.md,
+    gap: SPACING.lg,
+    marginBottom: SPACING.lg,
   },
+
+  // PAGE HEADING
+
   pageTitleBlock: {
-    gap: 4,
+    gap: 7,
   },
+
+  headingEyebrow: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADII.full,
+    marginBottom: 3,
+  },
+
+  headingEyebrowText: {
+    fontFamily: FONTS.uiBold,
+    fontSize: 9,
+    letterSpacing: 0.8,
+  },
+
   pageTitle: {
     fontFamily: FONTS.editorialSemiBold,
-    fontSize: 24,
+    fontSize: 27,
   },
+
   pageSubtitle: {
     fontFamily: FONTS.uiRegular,
     fontSize: 13,
     lineHeight: 19,
+    maxWidth: 340,
   },
+
+  // SEARCH CARD
+
   searchCard: {
     borderRadius: RADII.lg,
     borderWidth: 1,
     padding: SPACING.md,
     gap: SPACING.md,
   },
+
+  searchCardHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  cardSectionTitle: {
+    fontFamily: FONTS.editorialSemiBold,
+    fontSize: 16,
+  },
+
+  offlineBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: RADII.full,
+  },
+
+  offlineDot: {
+    width: 6,
+    height: 6,
+    borderRadius: RADII.full,
+  },
+
+  offlineBadgeText: {
+    fontFamily: FONTS.uiBold,
+    fontSize: 9,
+    letterSpacing: 0.5,
+  },
+
+  // INPUT
+
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
     borderRadius: RADII.md,
-    paddingHorizontal: SPACING.md,
-    minHeight: 48,
-    gap: SPACING.sm,
+    paddingHorizontal: SPACING.sm,
+    minHeight: 54,
+    gap: SPACING.xs,
   },
+
   searchIconAdornment: {
-    paddingVertical: 4,
-  },
-  mainInput: {
-    flex: 1,
-    fontFamily: FONTS.gurbaniRegular,
-    fontSize: 17,
-    paddingVertical: 8,
-  },
-  iconActionBtn: {
     width: 34,
-    height: 34,
-    borderRadius: RADII.sm,
+    height: 38,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sectionBlock: {
-    gap: 6,
+
+  mainInput: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 18,
+    paddingVertical: 9,
+    includeFontPadding: true,
   },
-  filterHeading: {
+
+  keyboardButton: {
+    width: 36,
+    height: 36,
+    borderRadius: RADII.sm,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  clearButton: {
+    width: 28,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  activeModeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+
+  activeModeLabel: {
+    fontFamily: FONTS.uiBold,
+    fontSize: 9,
+    letterSpacing: 0.7,
+  },
+
+  activeModeValue: {
+    flex: 1,
+    textAlign: 'right',
     fontFamily: FONTS.uiSemiBold,
     fontSize: 11,
-    letterSpacing: 0.6,
   },
-  modeGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
+
+  keyboardContainer: {
+    overflow: 'hidden',
+    borderRadius: RADII.md,
   },
+
+  // SEARCH METHOD
+
+  sectionBlock: {
+    gap: 9,
+  },
+
+  filterHeading: {
+    fontFamily: FONTS.uiBold,
+    fontSize: 10,
+    letterSpacing: 0.8,
+  },
+
+  modeScroll: {
+    gap: 7,
+    paddingRight: 5,
+  },
+
   modePill: {
+    minHeight: 36,
+    justifyContent: 'center',
     paddingHorizontal: SPACING.md,
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderRadius: RADII.full,
     borderWidth: 1,
   },
+
   modePillText: {
     fontFamily: FONTS.uiMedium,
-    fontSize: 12,
+    fontSize: 11,
   },
+
+  // FILTERS
+
+  filtersContainer: {
+    paddingTop: SPACING.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 10,
+  },
+
   filtersRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     gap: SPACING.md,
-    paddingTop: SPACING.md,
-    borderTopWidth: 1,
   },
+
   filterGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flex: 1,
+    minWidth: 105,
     gap: 6,
   },
+
   filterLabel: {
     fontFamily: FONTS.uiMedium,
-    fontSize: 13,
+    fontSize: 11,
   },
+
   pickerBtn: {
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     borderWidth: 1,
-    borderRadius: RADII.sm,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 6,
-    maxWidth: 190,
+    borderRadius: RADII.md,
+    paddingHorizontal: 10,
+    gap: 5,
   },
+
   pickerText: {
+    flex: 1,
     fontFamily: FONTS.uiMedium,
-    fontSize: 13,
+    fontSize: 12,
   },
+
+  pickerArrow: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+
   angFilterInput: {
+    minHeight: 42,
     borderWidth: 1,
-    borderRadius: RADII.sm,
-    width: 68,
-    paddingHorizontal: 8,
+    borderRadius: RADII.md,
+    paddingHorizontal: 10,
     paddingVertical: 5,
-    fontFamily: FONTS.uiRegular,
+    fontFamily: FONTS.uiMedium,
     fontSize: 13,
     textAlign: 'center',
   },
+
   resetBtn: {
-    marginLeft: 'auto',
-    paddingVertical: 4,
+    minHeight: 42,
+    justifyContent: 'center',
+    paddingHorizontal: 3,
   },
+
   resetText: {
     fontFamily: FONTS.uiSemiBold,
-    fontSize: 12,
+    fontSize: 11,
   },
+
+  // RESULTS COUNT
+
   countHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 2,
+    paddingBottom: SPACING.md,
+    marginBottom: SPACING.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 10,
   },
+
+  countTitle: {
+    fontFamily: FONTS.editorialSemiBold,
+    fontSize: 18,
+  },
+
   countText: {
-    fontFamily: FONTS.uiMedium,
-    fontSize: 12,
+    fontFamily: FONTS.uiRegular,
+    fontSize: 11,
+    marginTop: 3,
   },
+
+  resultModeBadge: {
+    maxWidth: '48%',
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: RADII.full,
+  },
+
+  resultModeText: {
+    fontFamily: FONTS.uiSemiBold,
+    fontSize: 9,
+  },
+
+  // INITIAL EMPTY STATE
+
   readyCard: {
     borderRadius: RADII.lg,
     borderWidth: 1,
@@ -1038,143 +1861,282 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.sm,
   },
+
   readyIconCircle: {
-    width: 54,
-    height: 54,
+    width: 58,
+    height: 58,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
+    marginBottom: 5,
   },
+
+  readyTitle: {
+    fontFamily: FONTS.editorialSemiBold,
+    fontSize: 19,
+    textAlign: 'center',
+  },
+
+  readyText: {
+    fontFamily: FONTS.uiRegular,
+    fontSize: 12,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+
+  suggestionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 7,
+    marginTop: SPACING.sm,
+  },
+
+  suggestionPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADII.full,
+  },
+
+  suggestionText: {
+    fontFamily: FONTS.uiMedium,
+    fontSize: 10,
+  },
+
+  statusContainer: {
+    paddingVertical: SPACING.lg,
+  },
+
+  // RAAG BROWSER
+
   raagBrowser: {
     borderWidth: 1,
     borderRadius: RADII.lg,
     padding: SPACING.base,
     gap: SPACING.md,
   },
+
+  raagIcon: {
+    width: 43,
+    height: 43,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: RADII.md,
+  },
+
   raagOptions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: SPACING.sm,
   },
+
   raagOption: {
+    minHeight: 39,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
     borderWidth: 1,
     borderRadius: RADII.full,
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+
+  raagOptionText: {
+    fontFamily: FONTS.uiMedium,
+    fontSize: 12,
+  },
+
+  raagRetry: {
     paddingVertical: SPACING.sm,
   },
-  raagOptionText: { fontFamily: FONTS.uiMedium, fontSize: 12 },
-  raagRetry: { paddingVertical: SPACING.sm },
-  raagRetryText: { fontFamily: FONTS.uiMedium, fontSize: 12 },
-  readyTitle: {
-    fontFamily: FONTS.editorialSemiBold,
-    fontSize: 18,
-    textAlign: 'center',
+
+  raagRetryText: {
+    fontFamily: FONTS.uiMedium,
+    fontSize: 12,
   },
-  readyText: {
-    fontFamily: FONTS.gurbaniRegular,
-    fontSize: 14,
-    lineHeight: 22,
-    textAlign: 'center',
-  },
+
+  // RESULT CARD
+
   resultCard: {
-    borderRadius: RADII.md,
+    borderRadius: RADII.lg,
     borderWidth: 1,
-    padding: SPACING.base,
     marginBottom: SPACING.sm,
+    overflow: 'hidden',
+    flexDirection: 'row',
+  },
+
+  resultAccent: {
+    width: 3,
+    backgroundColor: 'transparent',
+  },
+
+  resultInner: {
+    flex: 1,
+    padding: SPACING.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: SPACING.md,
   },
+
   resultTextCol: {
     flex: 1,
-    gap: 4,
+    gap: 7,
   },
+
   resultVerse: {
     fontFamily: FONTS.gurbaniRegular,
-    fontSize: 18,
-    lineHeight: 30,
+    fontSize: 19,
+    lineHeight: 32,
+    includeFontPadding: true,
   },
+
   resultTranslit: {
     fontFamily: FONTS.editorialItalic,
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 20,
   },
+
   resultMetaCol: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    gap: 10,
   },
+
   angBadge: {
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
     borderRadius: RADII.sm,
   },
+
   angBadgeText: {
     fontFamily: FONTS.gurbaniMedium,
     fontSize: 12,
   },
-  paginationRow: {
+
+  // PAGINATION
+
+  paginationContainer: {
+    marginTop: SPACING.md,
+    padding: SPACING.sm,
+    borderWidth: 1,
+    borderRadius: RADII.md,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: SPACING.base,
+    gap: 5,
   },
+
   pageBtn: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 8,
-    borderRadius: RADII.md,
+    minHeight: 37,
+    paddingHorizontal: 10,
+    borderRadius: RADII.sm,
     borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
   },
+
   pageBtnText: {
+    fontFamily: FONTS.uiSemiBold,
+    fontSize: 10,
+  },
+
+  pageSummary: {
+    alignItems: 'center',
+    gap: 2,
+  },
+
+  pageSummaryText: {
     fontFamily: FONTS.uiSemiBold,
     fontSize: 12,
   },
-  pageSummaryText: {
+
+  pageSummaryCaption: {
     fontFamily: FONTS.uiRegular,
-    fontSize: 12,
+    fontSize: 9,
   },
+
+  // SOURCE MODAL
+
   modalBackdrop: {
     flex: 1,
     justifyContent: 'center',
     padding: SPACING.lg,
   },
+
   modalCard: {
     borderRadius: RADII.lg,
     borderWidth: 1,
     padding: SPACING.base,
     gap: SPACING.sm,
+    maxHeight: '85%',
   },
+
   modalHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: SPACING.sm,
   },
+
+  modalHeading: {
+    flex: 1,
+    gap: 4,
+  },
+
   modalTitle: {
     fontFamily: FONTS.editorialSemiBold,
-    fontSize: 18,
+    fontSize: 19,
   },
+
+  modalSubtitle: {
+    fontFamily: FONTS.uiRegular,
+    fontSize: 11,
+  },
+
+  modalClose: {
+    width: 35,
+    height: 35,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
   sourceOption: {
+    minHeight: 65,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: SPACING.md,
     borderRadius: RADII.md,
     borderWidth: 1,
+    gap: 10,
   },
+
   sourceOptionText: {
     flex: 1,
-    gap: 2,
+    gap: 4,
   },
+
   sourceName: {
     fontFamily: FONTS.uiSemiBold,
     fontSize: 14,
   },
+
   sourceDesc: {
     fontFamily: FONTS.uiRegular,
-    fontSize: 12,
+    fontSize: 11,
+    lineHeight: 16,
+  },
+
+  sourceCheck: {
+    width: 30,
+    height: 30,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
 

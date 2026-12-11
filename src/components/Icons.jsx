@@ -110,6 +110,7 @@ export const IconMoon = ({ size = 18, color = '#24483D' }) => (
 );
 
 export const IconBookmark = ({
+  isDark,
   size = 18,
   color = '#24483D',
   filled = false,
