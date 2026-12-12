@@ -700,61 +700,112 @@ export const BaniReaderScreen = ({ navigation, route }) => {
           />
           <View
             style={[
-              styles.drawerCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              styles.baniSheet,
+              {
+                backgroundColor: isDark ? '#03152E' : colors.surface,
+                borderColor: isDark ? '#334962' : colors.border,
+              },
             ]}
           >
+            <View style={styles.sheetHandleWrap}>
+              <View
+                style={[
+                  styles.sheetHandle,
+                  {
+                    backgroundColor: isDark ? '#FFFFFF' : colors.textSecondary,
+                  },
+                ]}
+              />
+            </View>
             <View
               style={[
-                styles.drawerHeader,
-                { borderBottomColor: colors.borderSubtle },
+                styles.baniSheetHeader,
+                {
+                  borderBottomColor: isDark
+                    ? '#334962'
+                    : colors.borderSubtle,
+                },
               ]}
             >
-              <Text style={[styles.drawerTitle, { color: colors.heading }]}>
-                Sundar Gutka Banis
-              </Text>
-              <Pressable onPress={() => setShowAllBanisSheet(false)}>
-                <IconClose size={20} color={colors.textSecondary} />
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setShowAllBanisSheet(false)}
+                style={styles.sheetHeaderAction}
+              >
+                <Text style={[styles.sheetActionText, { color: colors.primary }]}>
+                  Cancel
+                </Text>
               </Pressable>
+              <Text style={[styles.baniSheetTitle, { color: colors.heading }]}>
+                All Banis
+              </Text>
+              <Text
+                style={[
+                  styles.sheetHeaderCount,
+                  { color: colors.primary },
+                ]}
+              >
+                {BUNDLED_BANIS_META.length}
+              </Text>
             </View>
+            <Text
+              style={[
+                styles.baniSheetHint,
+                { color: colors.textSecondary },
+              ]}
+            >
+              Tap a Bani to navigate
+            </Text>
             <FlatList
               data={BUNDLED_BANIS_META}
               keyExtractor={b => String(b.id)}
-              contentContainerStyle={styles.drawerList}
+              contentContainerStyle={styles.baniSheetList}
               renderItem={({ item }) => {
                 const selected = item.id === Number(activeBaniId);
                 return (
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`Read ${item.english}`}
                     onPress={() => handleSelectBani(item.id)}
-                    style={[
-                      styles.drawerItem,
+                    style={({ pressed }) => [
+                      styles.baniSheetItem,
                       {
-                        backgroundColor: selected
-                          ? colors.selectedBg
-                          : colors.surfaceHover,
-                        borderColor: selected ? colors.primary : colors.border,
+                        borderBottomColor: isDark
+                          ? '#334962'
+                          : colors.borderSubtle,
+                        backgroundColor: pressed
+                          ? isDark
+                            ? '#0B2542'
+                            : colors.surfaceHover
+                          : 'transparent',
                       },
                     ]}
                   >
-                    <View style={{ flex: 1 }}>
+                    <View style={styles.baniSheetItemText}>
                       <Text
+                        numberOfLines={1}
                         style={[
-                          styles.drawerItemEn,
-                          { color: selected ? colors.primary : colors.text },
+                          styles.baniSheetItemEn,
+                          { color: colors.text },
                         ]}
                       >
                         {item.english}
                       </Text>
                       <Text
+                        numberOfLines={1}
                         style={[
-                          styles.drawerItemPa,
+                          styles.baniSheetItemPa,
                           { color: colors.textSecondary },
                         ]}
                       >
                         {item.name}
                       </Text>
                     </View>
-                    {selected && <IconCheck size={16} color={colors.primary} />}
+                    <IconChevronRight
+                      size={20}
+                      color={isDark ? '#FFFFFF' : colors.textSecondary}
+                    />
                   </Pressable>
                 );
               }}
@@ -796,7 +847,10 @@ export const BaniReaderScreen = ({ navigation, route }) => {
                 Select Ashtpadi
               </Text>
               <Pressable onPress={() => setShowAshtpadiModal(false)}>
-                <IconClose size={20} color={colors.textSecondary} />
+                <IconClose
+                  size={20}
+                  color={isDark ? '#FFFFFF' : colors.textSecondary}
+                />
               </Pressable>
             </View>
             <FlatList
@@ -1101,6 +1155,85 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
     justifyContent: 'flex-end',
+  },
+  baniSheet: {
+    maxHeight: '88%',
+    borderTopLeftRadius: RADII.xl,
+    borderTopRightRadius: RADII.xl,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  sheetHandleWrap: {
+    alignItems: 'center',
+    paddingTop: 10,
+    paddingBottom: 8,
+  },
+  sheetHandle: {
+    width: 44,
+    height: 5,
+    borderRadius: RADII.full,
+  },
+  baniSheetHeader: {
+    minHeight: 56,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: SPACING.base,
+    borderBottomWidth: 1,
+  },
+  sheetHeaderAction: {
+    width: 64,
+  },
+  sheetActionText: {
+    fontFamily: FONTS.uiMedium,
+    fontSize: 14,
+  },
+  baniSheetTitle: {
+    position: 'absolute',
+    left: 80,
+    right: 80,
+    textAlign: 'center',
+    fontFamily: FONTS.uiBold,
+    fontSize: 17,
+  },
+  sheetHeaderCount: {
+    width: 64,
+    textAlign: 'right',
+    fontFamily: FONTS.uiSemiBold,
+    fontSize: 14,
+  },
+  baniSheetHint: {
+    paddingHorizontal: SPACING.base,
+    paddingTop: SPACING.base,
+    paddingBottom: SPACING.sm,
+    fontFamily: FONTS.uiRegular,
+    fontSize: 12,
+  },
+  baniSheetList: {
+    paddingHorizontal: SPACING.base,
+    paddingBottom: SPACING.xl,
+  },
+  baniSheetItem: {
+    minHeight: 72,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 6,
+    paddingVertical: 11,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  baniSheetItemText: {
+    flex: 1,
+    marginRight: SPACING.md,
+    gap: 3,
+  },
+  baniSheetItemEn: {
+    fontFamily: FONTS.uiSemiBold,
+    fontSize: 15,
+  },
+  baniSheetItemPa: {
+    fontFamily: FONTS.gurbaniRegular,
+    fontSize: 13,
   },
   drawerCard: {
     maxHeight: '78%',

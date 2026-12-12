@@ -1,242 +1,108 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+  BackHandler,
   Image,
   Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
-
-import Svg, {
-  Defs,
-  LinearGradient,
-  Rect,
-  Stop,
-} from 'react-native-svg';
-
-import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 
 import { useUserPreferences } from '../context/UserPreferencesContext';
 import { LiveKirtanCard } from '../components/LiveKirtanCard';
-
-import {
-  IconArrowRight,
-  IconBook,
-  IconBookOpen,
-  IconBookmark,
-  IconHeadphones,
-  IconLayers,
-  IconMenu,
-  IconMoon,
-  IconNote,
-  IconSettings,
-  IconSun,
-} from '../components/Icons';
-
+import AdBanner from '../components/AdBanner';
+import { fetchTodayHukamnama } from '../services/hukamnamaApi';
 import {
   getBookmarks,
   getNotes,
   getReadingHistory,
 } from '../services/libraryStorage';
-
+import {
+  IconArrowRight,
+  IconBookOpen,
+  IconBookmark,
+  IconBug,
+  IconCalendar,
+  IconClock,
+  IconHeadphones,
+  IconInfo,
+  IconLayers,
+  IconMenu,
+  IconMoon,
+  IconNote,
+  IconSearch,
+  IconSettings,
+  IconSparkles,
+  IconSun,
+} from '../components/Icons';
 import { FONTS, RADII, SPACING } from '../theme/tokens';
 
 const sanctuaryImage = require('../assets/images/hero-sanctuary.jpg');
 
-// ======================================================
-// SECTION HEADING
-// ======================================================
+const EXPLORE_CARD_WIDTH = 164;
 
-const SectionHeading = ({ title, action, onAction, colors }) => (
-  <View style={styles.sectionHeading}>
-    <Text
-      style={[
-        styles.sectionTitle,
-        { color: colors.heading || colors.text },
-      ]}
-    >
+const SectionLabel = ({ title, colors, rightLabel, onRightPress }) => (
+  <View style={styles.sectionHeaderRow}>
+    <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
       {title}
     </Text>
-
-    {Boolean(action) && (
+    {Boolean(rightLabel) && (
       <Pressable
         accessibilityRole="button"
-        onPress={onAction}
-        style={styles.sectionAction}
+        onPress={onRightPress}
+        hitSlop={8}
+        style={styles.sectionHeaderAction}
       >
-        <Text
-          style={[
-            styles.sectionActionText,
-            { color: colors.accent },
-          ]}
-        >
-          {action}
+        <Text style={[styles.sectionActionText, { color: colors.accent }]}>
+          {rightLabel}
         </Text>
-
-        <IconArrowRight size={15} color={colors.accent} />
+        <IconArrowRight size={13} color={colors.accent} />
       </Pressable>
     )}
   </View>
 );
 
-// ======================================================
-// DASHBOARD TILE
-// ======================================================
-
-const DashboardTile = ({
-  icon: Icon,
-  title,
-  subtitle,
-  onPress,
-  colors,
-}) => (
-  <Pressable
-    accessibilityRole="button"
-    onPress={onPress}
-    style={({ pressed }) => [
-      styles.dashboardTile,
-      {
-        backgroundColor: colors.surface,
-        borderColor: colors.borderSubtle || colors.border,
-        opacity: pressed ? 0.82 : 1,
-      },
-    ]}
-  >
-    <View
-      style={[
-        styles.dashboardIconWrap,
-        { backgroundColor: colors.primaryLight },
-      ]}
-    >
-      <Icon size={22} color={colors.primary} />
-    </View>
-
-    <Text
-      style={[
-        styles.tileTitle,
-        { color: colors.text },
-      ]}
-    >
-      {title}
-    </Text>
-
-    <Text
-      style={[
-        styles.tileSubtitle,
-        { color: colors.textSecondary },
-      ]}
-    >
-      {subtitle}
-    </Text>
-  </Pressable>
-);
-
-// ======================================================
-// LINK TILE
-// ======================================================
-
-const LinkTile = ({
-  icon: Icon,
-  title,
-  onPress,
-  colors,
-  compact = false,
-}) => (
-  <Pressable
-    accessibilityRole="button"
-    onPress={onPress}
-    style={({ pressed }) => [
-      compact ? styles.linkTileCompact : styles.linkTile,
-      {
-        backgroundColor: colors.surface,
-        borderColor: colors.borderSubtle || colors.border,
-        opacity: pressed ? 0.82 : 1,
-      },
-    ]}
-  >
-    <Icon size={20} color={colors.primary} />
-
-    <Text
-      style={[
-        styles.linkTileTitle,
-        { color: colors.text },
-      ]}
-    >
-      {title}
-    </Text>
-  </Pressable>
-);
-
-// ======================================================
-// HOME SCREEN
-// ======================================================
-
 export const HomeScreen = ({ navigation }) => {
-  const {
-    colors,
-    isDark,
-    toggleTheme,
-  } = useUserPreferences();
+  const { colors, isDark, toggleTheme } = useUserPreferences();
+  const insets = useSafeAreaInsets();
 
-  // Keep all state hooks unconditional and in a stable order.
   const [menuVisible, setMenuVisible] = useState(false);
   const [lastReading, setLastReading] = useState(null);
-
   const [libraryCounts, setLibraryCounts] = useState({
     bookmarks: 0,
     notes: 0,
   });
-
   const [dashboardError, setDashboardError] = useState('');
   const [quickSearch, setQuickSearch] = useState('');
-
-  // ----------------------------------------------------
-  // LOAD HOME DASHBOARD DATA
-  // ----------------------------------------------------
+  const [hukamnamaPreview, setHukamnamaPreview] = useState(null);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
 
-      Promise.all([
-        getReadingHistory(),
-        getBookmarks(),
-        getNotes(),
-      ])
+      Promise.all([getReadingHistory(), getBookmarks(), getNotes()])
         .then(([history, bookmarks, notes]) => {
           if (!active) return;
 
-          setLastReading(
-            Array.isArray(history)
-              ? history[0] || null
-              : null,
-          );
-
+          setLastReading(Array.isArray(history) ? history[0] || null : null);
           setLibraryCounts({
-            bookmarks: Array.isArray(bookmarks)
-              ? bookmarks.length
-              : 0,
-
-            notes: Array.isArray(notes)
-              ? notes.length
-              : 0,
+            bookmarks: Array.isArray(bookmarks) ? bookmarks.length : 0,
+            notes: Array.isArray(notes) ? notes.length : 0,
           });
-
           setDashboardError('');
         })
-        .catch(error => {
-          console.error(
-            'Unable to load Home dashboard data.',
-            error,
-          );
-
+        .catch(() => {
           if (active) {
-            setDashboardError(
-              'Some saved Home data could not be loaded.',
-            );
+            setDashboardError('Some saved Home data could not be loaded.');
           }
         });
 
@@ -246,12 +112,37 @@ export const HomeScreen = ({ navigation }) => {
     }, []),
   );
 
-  // ----------------------------------------------------
-  // NAVIGATION HELPERS
-  // ----------------------------------------------------
+  useEffect(() => {
+    let active = true;
+    fetchTodayHukamnama()
+      .then((data) => {
+        if (active && data) {
+          setHukamnamaPreview(data);
+        }
+      })
+      .catch(() => {
+        // Silent fallback on Home: full online error & retry UI live inside HukamnamaScreen
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (menuVisible) {
+          setMenuVisible(false);
+          return true;
+        }
+        return false;
+      });
+      return () => sub.remove();
+    }, [menuVisible]),
+  );
 
   const navigateToBani = useCallback(
-    baniId => {
+    (baniId) => {
       navigation.navigate('Nitnem', {
         screen: 'BaniReader',
         params: { baniId },
@@ -276,23 +167,20 @@ export const HomeScreen = ({ navigation }) => {
     }
   };
 
-  // ----------------------------------------------------
-  // QUICK SEARCH
-  // ----------------------------------------------------
-
   const submitQuickSearch = () => {
     const query = quickSearch.trim();
 
-    if (!query) return;
+    if (!query) {
+      navigation.navigate('SearchTab');
+      return;
+    }
 
     const ang = Number(query);
-
     if (/^\d+$/.test(query) && ang >= 1 && ang <= 1430) {
       navigation.navigate('ReaderTab', {
         source: 'G',
         ang,
       });
-
       return;
     }
 
@@ -302,430 +190,680 @@ export const HomeScreen = ({ navigation }) => {
     });
   };
 
-  // ----------------------------------------------------
-  // UI
-  // ----------------------------------------------------
+  const exploreItems = [
+    {
+      id: 'gurbani',
+      icon: IconBookOpen,
+      title: 'Gurbani',
+      subtitle: 'Read Sri Guru Granth Sahib Ji',
+      onPress: () =>
+        navigation.navigate('ReaderTab', {
+          source: 'G',
+          ang: 1,
+        }),
+    },
+    {
+      id: 'nitnem',
+      icon: IconSun,
+      title: 'Nitnem',
+      subtitle: 'Daily prayers for disciplined life',
+      onPress: () => navigation.navigate('Nitnem'),
+    },
+    {
+      id: 'gutka',
+      icon: IconLayers,
+      title: 'Sundar Gutka',
+      subtitle: 'Essential bani collection in one place',
+      onPress: () => navigation.navigate('SundarGutkaTab'),
+    },
+    {
+      id: 'audio',
+      icon: IconHeadphones,
+      title: 'Audio Paath',
+      subtitle: 'Listen to selected banis with focus',
+      onPress: () => navigation.navigate('AudioTab'),
+    },
+  ];
+
+  const discoverItems = [
+    {
+      id: 'simran',
+      icon: IconSparkles,
+      title: 'Waheguru Simran',
+      subtitle: 'Open your daily reflection counter',
+      onPress: () => navigation.navigate('SimranCounter'),
+    },
+    {
+      id: 'progress',
+      icon: IconCalendar,
+      title: 'My Progress',
+      subtitle: 'Sehaj Paath & practice history',
+      onPress: () => navigation.navigate('Progress'),
+    },
+    {
+      id: 'library',
+      icon: IconBookmark,
+      title: 'My Library',
+      subtitle: `${libraryCounts.bookmarks} bookmarks · ${libraryCounts.notes} notes`,
+      onPress: () => navigation.navigate('Library'),
+    },
+  ];
+
+  const menuRoutes = [
+    { label: 'Daily Hukamnama', icon: IconBookOpen, route: 'Hukamnama' },
+    {
+      label: 'Daily Routine',
+      icon: IconClock,
+      route: 'SpiritualRoutine',
+    },
+    { label: 'My Library', icon: IconBookmark, route: 'Library' },
+    { label: 'Sehaj Paath Tracker', icon: IconCalendar, route: 'Progress' },
+    { label: 'Settings', icon: IconSettings, route: 'Settings' },
+    { label: 'Report a Bug', icon: IconBug, route: 'ReportBug' },
+    { label: 'About ShabadSetu', icon: IconInfo, route: 'About' },
+  ];
+
+  const iconBadgeColor = colors.iconBg;
+  const iconGlyphColor = colors.cardIcon || colors.onPrimary;
 
   return (
     <SafeAreaView
-      edges={['top']}
-      style={[
-        styles.safe,
-        { backgroundColor: colors.background },
-      ]}
+      edges={['bottom']}
+      style={[styles.safe, { backgroundColor: colors.background }]}
     >
       <ScrollView
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={styles.content}
       >
         {/* ============================================ */}
-        {/* HERO IMAGE */}
+        {/* 1. TOP HERO — Edge-to-Edge Golden Temple */}
         {/* ============================================ */}
+        <View style={[styles.hero, { backgroundColor: colors.background }]}>
+          <Image
+            source={sanctuaryImage}
+            resizeMode="cover"
+            style={styles.heroImage}
+            accessibilityLabel="Sri Harmandir Sahib"
+          />
 
-        <View
-          style={[
-            styles.hero,
-            { backgroundColor: colors.background },
-          ]}
-        >
-          <View style={styles.heroImageContainer}>
-            <Image
-              source={sanctuaryImage}
-              resizeMode="cover"
-              style={styles.heroImage}
-            />
-
-            <Svg
-              pointerEvents="none"
-              width="100%"
-              height={64}
-              style={styles.heroImageFade}
-            >
-              <Defs>
-                <LinearGradient
-                  id="homeHeroImageFade"
-                  x1="0%"
-                  y1="0%"
-                  x2="0%"
-                  y2="100%"
-                >
-                  <Stop
-                    offset="0%"
-                    stopColor={colors.background}
-                    stopOpacity={0}
-                  />
-
-                  <Stop
-                    offset="100%"
-                    stopColor={colors.background}
-                    stopOpacity={1}
-                  />
-                </LinearGradient>
-              </Defs>
-
-              <Rect
-                width="100%"
-                height="100%"
-                fill="url(#homeHeroImageFade)"
-              />
-            </Svg>
-
-            {/* Theme and Menu */}
-
-            <View style={styles.heroActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Toggle light and dark theme"
-                onPress={toggleTheme}
-                style={[
-                  styles.iconButton,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                  },
-                ]}
+          <Svg
+            pointerEvents="none"
+            width="100%"
+            height={78}
+            style={styles.heroBottomFade}
+          >
+            <Defs>
+              <LinearGradient
+                id="homeHeroFadeBottom"
+                x1="0%"
+                y1="0%"
+                x2="0%"
+                y2="100%"
               >
-                {isDark ? (
-                  <IconSun
-                    size={19}
-                    color={colors.primary}
-                  />
-                ) : (
-                  <IconMoon
-                    size={19}
-                    color={colors.primary}
-                  />
-                )}
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Open menu"
-                onPress={() => setMenuVisible(true)}
-                style={[
-                  styles.iconButton,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <IconMenu
-                  size={20}
-                  color={colors.primary}
+                <Stop
+                  offset="0%"
+                  stopColor={colors.background}
+                  stopOpacity={0}
                 />
-              </Pressable>
-            </View>
-          </View>
-        </View>
+                <Stop
+                  offset="100%"
+                  stopColor={colors.background}
+                  stopOpacity={1}
+                />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#homeHeroFadeBottom)" />
+          </Svg>
 
-        {/* ============================================ */}
-        {/* LIVE KIRTAN */}
-        {/* ============================================ */}
-
-        <View>
-          <LiveKirtanCard colors={colors} />
-        </View>
-
-        {/* ============================================ */}
-        {/* QUICK SEARCH */}
-        {/* ============================================ */}
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => navigation.navigate('SearchTab')}
-          style={[
-            styles.searchCard,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          <IconBookOpen
-            size={19}
-            color={colors.primary}
-          />
-
-          <Text
-            style={[
-              styles.searchPlaceholder,
-              { color: colors.textSecondary },
-            ]}
+          {/* Subtle top vignette for status bar & menu contrast */}
+          <Svg
+            pointerEvents="none"
+            width="100%"
+            height={88}
+            style={styles.heroTopFade}
           >
-            Search Gurbani, Ang or Shabad
-          </Text>
+            <Defs>
+              <LinearGradient
+                id="homeHeroFadeTop"
+                x1="0%"
+                y1="0%"
+                x2="0%"
+                y2="100%"
+              >
+                <Stop offset="0%" stopColor={colors.heroStart} stopOpacity={0.5} />
+                <Stop offset="100%" stopColor={colors.heroStart} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#homeHeroFadeTop)" />
+          </Svg>
 
-          <IconArrowRight
-            size={18}
-            color={colors.muted}
-          />
-        </Pressable>
-
-        {/* ============================================ */}
-        {/* MAIN FEATURE TILES */}
-        {/* ============================================ */}
-
-        <View style={styles.tileGrid}>
-          <DashboardTile
-            icon={IconBookOpen}
-            title="Gurbani"
-            subtitle="Read Sri Guru Granth Sahib Ji"
-            onPress={() =>
-              navigation.navigate('ReaderTab', {
-                source: 'G',
-                ang: 1,
-              })
-            }
-            colors={colors}
-          />
-
-          <DashboardTile
-            icon={IconSun}
-            title="Nitnem"
-            subtitle="Daily prayers for disciplined life"
-            onPress={() => navigation.navigate('Nitnem')}
-            colors={colors}
-          />
-
-          <DashboardTile
-            icon={IconLayers}
-            title="Sundar Gutka"
-            subtitle="Essential bani collection in one place"
-            onPress={() =>
-              navigation.navigate('SundarGutkaTab')
-            }
-            colors={colors}
-          />
-
-          <DashboardTile
-            icon={IconHeadphones}
-            title="Audio Paath"
-            subtitle="Listen to selected banis with focus"
-            onPress={() =>
-              navigation.navigate('AudioTab')
-            }
-            colors={colors}
-          />
-        </View>
-
-        {/* ============================================ */}
-        {/* HUKAMNAMA */}
-        {/* ============================================ */}
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={() =>
-            navigation.navigate('Hukamnama')
-          }
-          style={({ pressed }) => [
-            styles.hukamnamaCard,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              opacity: pressed ? 0.82 : 1,
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.hukamnamaIcon,
-              { backgroundColor: colors.primaryLight },
-            ]}
-          >
-            <IconBookOpen
-              size={27}
-              color={colors.primary}
-            />
-          </View>
-
-          <View style={styles.hukamnamaText}>
-            <Text
-              style={[
-                styles.hukamnamaTitle,
-                { color: colors.heading || colors.text },
-              ]}
-            >
-              Today&apos;s Hukamnama
-            </Text>
-
-            <Text
-              style={[
-                styles.hukamnamaSubtitle,
-                { color: colors.textSecondary },
-              ]}
-            >
-              Sri Guru Granth Sahib Ji · Read today&apos;s verse
-            </Text>
-          </View>
-
-          <IconArrowRight
-            size={19}
-            color={colors.primary}
-          />
-        </Pressable>
-
-        {/* ============================================ */}
-        {/* CONTINUE READING */}
-        {/* ============================================ */}
-
-        {Boolean(lastReading) && (
+          {/* Single Three-Line Menu Icon Top-Right */}
           <Pressable
             accessibilityRole="button"
-            onPress={openReading}
+            accessibilityLabel="Open menu"
+            onPress={() => setMenuVisible(true)}
             style={({ pressed }) => [
-              styles.resumeCard,
+              styles.heroMenuButton,
               {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
+                top: Math.max(insets.top, SPACING.sm) + 6,
+                backgroundColor: isDark
+                  ? 'rgba(10, 33, 66, 0.78)'
+                  : 'rgba(255, 255, 255, 0.88)',
+                borderColor: colors.border_2 || colors.border,
                 opacity: pressed ? 0.82 : 1,
               },
             ]}
           >
+            <IconMenu size={20} color={colors.text} />
+          </Pressable>
+        </View>
+
+        <View style={styles.sectionsStack}>
+          {/* ============================================ */}
+          {/* 2. LIVE KIRTAN (Surface: #0A2142 / #FFFFFF) */}
+          {/* ============================================ */}
+          <View style={styles.sectionBlock}>
+            <SectionLabel title="LIVE KIRTAN" colors={colors} />
+            <LiveKirtanCard colors={colors} />
+          </View>
+
+          {/* ============================================ */}
+          {/* 3. FIND GURBANI (Elevated Surface: #1C3F70) */}
+          {/* ============================================ */}
+          <View style={styles.sectionBlock}>
+            <SectionLabel
+              title="FIND GURBANI"
+              colors={colors}
+              rightLabel="Advanced"
+              onRightPress={() => navigation.navigate('SearchTab')}
+            />
             <View
               style={[
-                styles.resumeIcon,
-                { backgroundColor: colors.primaryLight },
+                styles.searchFieldWrap,
+                {
+                  backgroundColor: colors.searchInputBackground,
+                  borderColor: colors.searchInputBorder,
+                },
               ]}
             >
-              <IconBook
-                size={20}
-                color={colors.primary}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Search Gurbani"
+                onPress={submitQuickSearch}
+                hitSlop={8}
+                style={styles.searchLeadingBtn}
+              >
+                <IconSearch
+                  size={19}
+                  color={isDark ? colors.accent : colors.primary}
+                />
+              </Pressable>
+
+              <TextInput
+                value={quickSearch}
+                onChangeText={setQuickSearch}
+                onSubmitEditing={submitQuickSearch}
+                returnKeyType="search"
+                placeholder="Search Gurbani, Ang (1–1430) or Shabad"
+                placeholderTextColor={colors.muted}
+                style={[styles.searchTextInput, { color: colors.text }]}
               />
-            </View>
 
-            <View style={styles.flexOne}>
-              <Text
-                style={[
-                  styles.resumeTitle,
-                  { color: colors.text },
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Go to search"
+                onPress={submitQuickSearch}
+                style={({ pressed }) => [
+                  styles.searchSubmitBtn,
+                  {
+                    backgroundColor: colors.primary,
+                    opacity: pressed ? 0.82 : 1,
+                  },
                 ]}
               >
-                Continue where you left off
-              </Text>
-
-              <Text
-                style={[
-                  styles.resumeSubtitle,
-                  { color: colors.textSecondary },
-                ]}
-              >
-                {lastReading.title ||
-                  lastReading.baniTitle ||
-                  'Saved reading'}
-              </Text>
+                <IconArrowRight size={16} color={colors.onPrimary} />
+              </Pressable>
             </View>
-
-            <IconArrowRight
-              size={18}
-              color={colors.primary}
-            />
-          </Pressable>
-        )}
-
-        {/* ============================================ */}
-        {/* PERSONAL DASHBOARD */}
-        {/* ============================================ */}
-
-        <View style={styles.tileGrid}>
-          <DashboardTile
-            icon={IconBookOpen}
-            title="Waheguru Simran"
-            subtitle="Open your local counter"
-            onPress={() =>
-              navigation.navigate('SimranCounter')
-            }
-            colors={colors}
-          />
-
-          <DashboardTile
-            icon={IconLayers}
-            title="My Progress"
-            subtitle="Reading & practice history"
-            onPress={() =>
-              navigation.navigate('Progress')
-            }
-            colors={colors}
-          />
-
-          <DashboardTile
-            icon={IconBookmark}
-            title="My Library"
-            subtitle={`${libraryCounts.bookmarks} bookmarks · ${libraryCounts.notes} notes`}
-            onPress={() =>
-              navigation.navigate('Library')
-            }
-            colors={colors}
-          />
-        </View>
-
-        {/* ============================================ */}
-        {/* MORE SPIRITUAL TOOLS */}
-        {/* ============================================ */}
-
-        <View style={styles.section}>
-          <SectionHeading
-            title="More Spiritual Tools"
-            colors={colors}
-          />
-
-          <View style={styles.linkGrid}>
-            <LinkTile
-              icon={IconBookOpen}
-              title="Sehaj Paath"
-              onPress={() =>
-                navigation.navigate('Progress')
-              }
-              colors={colors}
-              compact
-            />
-
-            <LinkTile
-              icon={IconBookmark}
-              title="Bookmarks"
-              onPress={() =>
-                navigation.navigate('Library', {
-                  initialTab: 'bookmarks',
-                })
-              }
-              colors={colors}
-              compact
-            />
-
-            <LinkTile
-              icon={IconNote}
-              title="Notes"
-              onPress={() =>
-                navigation.navigate('Library', {
-                  initialTab: 'notes',
-                })
-              }
-              colors={colors}
-              compact
-            />
           </View>
+
+          {/* ============================================ */}
+          {/* 4. EXPLORE (Uniform Carousel: #0A2142) */}
+          {/* ============================================ */}
+          <View style={styles.sectionBlock}>
+            <SectionLabel title="EXPLORE" colors={colors} />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              decelerationRate="fast"
+              snapToInterval={EXPLORE_CARD_WIDTH + SPACING.md}
+              snapToAlignment="start"
+              contentContainerStyle={styles.carouselTrack}
+            >
+              {exploreItems.map((item) => {
+                const ItemIcon = item.icon;
+                return (
+                  <Pressable
+                    key={item.id}
+                    accessibilityRole="button"
+                    onPress={item.onPress}
+                    style={({ pressed }) => [
+                      styles.exploreCard,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: pressed ? colors.primary : colors.border,
+                        opacity: pressed ? 0.88 : 1,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.exploreIconBox,
+                        {
+                          backgroundColor: iconBadgeColor,
+                          borderColor: colors.iconBorder || colors.border_2,
+                        },
+                      ]}
+                    >
+                      <ItemIcon size={21} color={iconGlyphColor} />
+                    </View>
+
+                    <View style={styles.exploreTextGroup}>
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.exploreTitle,
+                          { color: colors.heading || colors.text },
+                        ]}
+                      >
+                        {item.title}
+                      </Text>
+                      <Text
+                        numberOfLines={2}
+                        style={[
+                          styles.exploreSubtitle,
+                          { color: colors.textSecondary },
+                        ]}
+                      >
+                        {item.subtitle}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          {/* ============================================ */}
+          {/* 5. DAILY HUKAMNAMA (Image Card + Gradient) */}
+          {/* ============================================ */}
+          <View style={styles.sectionBlock}>
+            <SectionLabel title="DAILY HUKAMNAMA" colors={colors} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open Today's Hukamnama"
+              onPress={() =>
+                navigation.navigate(
+                  'Hukamnama',
+                  hukamnamaPreview
+                    ? { prefetchedHukamnama: hukamnamaPreview }
+                    : undefined,
+                )
+              }
+              style={({ pressed }) => [
+                styles.hukamCard,
+                {
+                  borderColor: pressed
+                    ? colors.accentGold || colors.accent
+                    : colors.border_2 || colors.border,
+                  opacity: pressed ? 0.92 : 1,
+                },
+              ]}
+            >
+              <View style={styles.hukamCardInner}>
+                <Image
+                  source={sanctuaryImage}
+                  resizeMode="cover"
+                  style={styles.hukamBgImage}
+                />
+
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.hukamPrimaryScrim,
+                    { backgroundColor: colors.heroStart },
+                  ]}
+                />
+
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.hukamBottomScrim,
+                    { backgroundColor: colors.heroStart },
+                  ]}
+                />
+
+                <View style={styles.hukamForeground}>
+                  {/* Top Pill Row */}
+                  <View style={styles.hukamTopRow}>
+                    <View
+                      style={[
+                        styles.hukamBadge,
+                        {
+                          backgroundColor:
+                            colors.accentGoldSoft || colors.accentSoft,
+                          borderColor: colors.accentGold || colors.accent,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.hukamBadgeText,
+                          { color: colors.accentGold || colors.accent },
+                        ]}
+                      >
+                        TODAY&apos;S HUKAMNAMA
+                      </Text>
+                    </View>
+
+                    {Boolean(hukamnamaPreview?.ang) && (
+                      <View style={styles.hukamAngPill}>
+                        <Text style={styles.hukamAngText}>
+                          Ang {hukamnamaPreview.ang}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+
+                  {/* Center Reading / Intro */}
+                  <View style={styles.hukamBody}>
+                    {hukamnamaPreview?.previewVerse?.verse ? (
+                      <>
+                        <Text numberOfLines={2} style={styles.hukamGurmukhi}>
+                          {hukamnamaPreview.previewVerse.verse}
+                        </Text>
+                        <Text numberOfLines={1} style={styles.hukamMetaLine}>
+                          {[
+                            hukamnamaPreview.date?.gregorianLabel,
+                            hukamnamaPreview.raag,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </Text>
+                      </>
+                    ) : (
+                      <>
+                        <Text style={styles.hukamHeading}>
+                          Today&apos;s Hukamnama
+                        </Text>
+                        <Text style={styles.hukamSubtext}>
+                          Sri Guru Granth Sahib Ji · Read today&apos;s sacred
+                          Mukhwak from Sri Harmandir Sahib
+                        </Text>
+                      </>
+                    )}
+                  </View>
+
+                  {/* Footer Action */}
+                  <View style={styles.hukamFooter}>
+                    <Text style={styles.hukamFooterLocation}>
+                      Sri Harmandir Sahib · Amritsar
+                    </Text>
+                    <View style={styles.hukamReadAction}>
+                      <Text
+                        style={[
+                          styles.hukamReadText,
+                          { color: colors.accentGold || colors.accent },
+                        ]}
+                      >
+                        Read Hukamnama
+                      </Text>
+                      <IconArrowRight
+                        size={15}
+                        color={colors.accentGold || colors.accent}
+                      />
+                    </View>
+                  </View>
+                </View>
+              </View>
+            </Pressable>
+          </View>
+
+          {/* ============================================ */}
+          {/* 6. CONTINUE YOUR PAATH (Secondary: #1C3F70) */}
+          {/* ============================================ */}
+          <View style={styles.sectionBlock}>
+            <SectionLabel title="CONTINUE YOUR PAATH" colors={colors} />
+            <Pressable
+              accessibilityRole="button"
+              onPress={openReading}
+              style={({ pressed }) => [
+                styles.resumeCard,
+                {
+                  backgroundColor: colors.surface_2 || colors.surface,
+                  borderColor: pressed
+                    ? colors.primary
+                    : colors.border_2 || colors.border,
+                  opacity: pressed ? 0.88 : 1,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.resumeIconBadge,
+                  {
+                    backgroundColor: colors.iconBgPrimary || colors.primary,
+                    borderColor: colors.iconBorder || colors.border_2,
+                  },
+                ]}
+              >
+                <IconBookOpen size={21} color={iconGlyphColor} />
+              </View>
+
+              <View style={styles.flexOne}>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.resumeTitle,
+                    { color: colors.heading || colors.text },
+                  ]}
+                >
+                  {lastReading
+                    ? 'Continue where you left off'
+                    : 'Begin Sri Guru Granth Sahib Ji'}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.resumeSubtitle,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  {lastReading
+                    ? lastReading.title ||
+                      lastReading.baniTitle ||
+                      'Saved reading'
+                    : 'Ang 1 · Open Gurbani Reader'}
+                </Text>
+              </View>
+
+              <View
+                style={[
+                  styles.resumeArrowPill,
+                  {
+                    backgroundColor: isDark
+                      ? colors.surfaceLight
+                      : colors.surface,
+                    borderColor: colors.border_2 || colors.border,
+                  },
+                ]}
+              >
+                <IconArrowRight
+                  size={16}
+                  color={isDark ? colors.accent : colors.primary}
+                />
+              </View>
+            </Pressable>
+          </View>
+
+          {/* ============================================ */}
+          {/* 7. DISCOVER (Uniform Surface: #0A2142) */}
+          {/* ============================================ */}
+          <View style={styles.sectionBlock}>
+            <SectionLabel title="DISCOVER" colors={colors} />
+            <View style={styles.discoverList}>
+              {discoverItems.map((item) => {
+                const ItemIcon = item.icon;
+                return (
+                  <Pressable
+                    key={item.id}
+                    accessibilityRole="button"
+                    onPress={item.onPress}
+                    style={({ pressed }) => [
+                      styles.discoverRowCard,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: pressed ? colors.primary : colors.border,
+                        opacity: pressed ? 0.88 : 1,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.discoverIconBox,
+                        {
+                          backgroundColor: iconBadgeColor,
+                          borderColor: colors.iconBorder || colors.border_2,
+                        },
+                      ]}
+                    >
+                      <ItemIcon size={19} color={iconGlyphColor} />
+                    </View>
+
+                    <View style={styles.flexOne}>
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.discoverTitle,
+                          { color: colors.heading || colors.text },
+                        ]}
+                      >
+                        {item.title}
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.discoverSubtitle,
+                          { color: colors.textSecondary },
+                        ]}
+                      >
+                        {item.subtitle}
+                      </Text>
+                    </View>
+
+                    <IconArrowRight
+                      size={16}
+                      color={isDark ? colors.accent : colors.primary}
+                    />
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* ============================================ */}
+          {/* 8. MORE SPIRITUAL TOOLS (Uniform: #1C3F70) */}
+          {/* ============================================ */}
+          <View style={styles.sectionBlock}>
+            <SectionLabel title="MORE SPIRITUAL TOOLS" colors={colors} />
+            <View style={styles.toolsRow}>
+              {[
+                {
+                  id: 'sehaj',
+                  label: 'Sehaj Paath',
+                  icon: IconBookOpen,
+                  onPress: () => navigation.navigate('Progress'),
+                },
+                {
+                  id: 'bookmarks',
+                  label: 'Bookmarks',
+                  icon: IconBookmark,
+                  onPress: () =>
+                    navigation.navigate('Library', {
+                      initialTab: 'bookmarks',
+                    }),
+                },
+                {
+                  id: 'notes',
+                  label: 'Notes',
+                  icon: IconNote,
+                  onPress: () =>
+                    navigation.navigate('Library', {
+                      initialTab: 'notes',
+                    }),
+                },
+              ].map((tool) => {
+                const ToolIcon = tool.icon;
+                return (
+                  <Pressable
+                    key={tool.id}
+                    accessibilityRole="button"
+                    onPress={tool.onPress}
+                    style={({ pressed }) => [
+                      styles.toolTile,
+                      {
+                        backgroundColor: colors.surface_2 || colors.surface,
+                        borderColor: pressed
+                          ? colors.primary
+                          : colors.border_2 || colors.border,
+                        opacity: pressed ? 0.88 : 1,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.toolIconCircle,
+                        {
+                          backgroundColor: isDark
+                            ? colors.surfaceLight
+                            : colors.surface,
+                        },
+                      ]}
+                    >
+                      <ToolIcon
+                        size={18}
+                        color={isDark ? colors.accent : colors.primary}
+                      />
+                    </View>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.toolTitle, { color: colors.text }]}
+                    >
+                      {tool.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          {Boolean(dashboardError) && (
+            <Text
+              accessibilityRole="alert"
+              style={[styles.errorText, { color: colors.error }]}
+            >
+              {dashboardError}
+            </Text>
+          )}
+
+          <AdBanner />
         </View>
-
-        {/* ERROR MESSAGE */}
-
-        {Boolean(dashboardError) && (
-          <Text
-            accessibilityRole="alert"
-            style={[
-              styles.errorText,
-              { color: colors.error },
-            ]}
-          >
-            {dashboardError}
-          </Text>
-        )}
       </ScrollView>
 
       {/* ============================================ */}
-      {/* MENU MODAL */}
+      {/* OVERFLOW MENU MODAL */}
       {/* ============================================ */}
-
       <Modal
         visible={menuVisible}
         transparent
@@ -735,7 +873,10 @@ export const HomeScreen = ({ navigation }) => {
         <Pressable
           style={[
             styles.menuBackdrop,
-            { backgroundColor: colors.menuBackdrop },
+            {
+              backgroundColor: colors.menuBackdrop,
+              paddingTop: Math.max(insets.top, SPACING.sm) + 52,
+            },
           ]}
           onPress={() => setMenuVisible(false)}
         >
@@ -744,45 +885,67 @@ export const HomeScreen = ({ navigation }) => {
             style={[
               styles.menuCard,
               {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
+                backgroundColor: colors.surfaceElevated || colors.surface,
+                borderColor: colors.border_2 || colors.border,
               },
             ]}
           >
-            {[
-              {
-                label: 'My Library',
-                icon: IconBookmark,
-                route: 'Library',
-              },
-              {
-                label: 'Settings',
-                icon: IconSettings,
-                route: 'Settings',
-              },
-            ].map(item => {
-              const ItemIcon = item.icon;
+            {/* Theme Switcher inside Menu since Hero shows Menu icon only */}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                toggleTheme();
+                setMenuVisible(false);
+              }}
+              style={[
+                styles.menuItem,
+                styles.menuItemBorder,
+                { borderBottomColor: colors.borderSubtle || colors.border },
+              ]}
+            >
+              {isDark ? (
+                <IconSun
+                  size={18}
+                  color={colors.accentGold || colors.accent}
+                />
+              ) : (
+                <IconMoon
+                  size={18}
+                  color={colors.accentGold || colors.accent}
+                />
+              )}
+              <Text style={[styles.menuItemText, { color: colors.text }]}>
+                {isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              </Text>
+            </Pressable>
 
+            {menuRoutes.map((item, idx) => {
+              const ItemIcon = item.icon;
+              const isLast = idx === menuRoutes.length - 1;
               return (
                 <Pressable
                   key={item.route}
+                  accessibilityRole="button"
                   onPress={() => {
                     setMenuVisible(false);
                     navigation.navigate(item.route);
                   }}
-                  style={styles.menuItem}
+                  style={({ pressed }) => [
+                    styles.menuItem,
+                    !isLast && styles.menuItemBorder,
+                    !isLast && {
+                      borderBottomColor: colors.borderSubtle || colors.border,
+                    },
+                    pressed && {
+                      backgroundColor: colors.surfaceHover,
+                    },
+                  ]}
                 >
                   <ItemIcon
                     size={18}
-                    color={colors.accent}
+                    color={isDark ? colors.accent : colors.primary}
                   />
-
-                  <Text
-                    style={[
-                      styles.menuItemText,
-                      { color: colors.text },
-                    ]}
-                  >
+                  <Text style={[styles.menuItemText, { color: colors.text }]}>
                     {item.label}
                   </Text>
                 </Pressable>
@@ -795,10 +958,6 @@ export const HomeScreen = ({ navigation }) => {
   );
 };
 
-// ======================================================
-// STYLES
-// ======================================================
-
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
@@ -809,253 +968,405 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    padding: SPACING.base,
-    paddingTop: 0,
-    paddingBottom: 40,
-    gap: SPACING.md,
+    paddingBottom: 32,
   },
 
-  // Hero
-
-  hero: {
-    overflow: 'hidden',
-    marginHorizontal: -SPACING.base,
-  },
-
-  heroImageContainer: {
-    position: 'relative',
-  },
-
-  heroImage: {
-    width: '100%',
-    height: 250,
-  },
-
-  heroImageFade: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
-
-  heroActions: {
-    minHeight: 48,
+  sectionsStack: {
     paddingHorizontal: SPACING.base,
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    zIndex: 2,
+    gap: SPACING.lg,
   },
 
-  iconButton: {
-    width: 38,
-    height: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: RADII.full,
-    borderWidth: 1,
-    elevation: 2,
-  },
-
-  // Search
-
-  searchCard: {
-    minHeight: 49,
-    paddingHorizontal: SPACING.md,
-    borderWidth: 1,
-    borderRadius: RADII.md,
-    flexDirection: 'row',
-    alignItems: 'center',
+  sectionBlock: {
     gap: SPACING.sm,
   },
 
-  searchPlaceholder: {
-    flex: 1,
-    fontFamily: FONTS.uiRegular,
-    fontSize: 12,
-  },
-
-  // Dashboard tiles
-
-  tileGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-  },
-
-  dashboardTile: {
-    width: '48%',
-    minHeight: 126,
-    flexGrow: 1,
-    flexBasis: '46%',
-    borderWidth: 1,
-    borderRadius: RADII.lg,
-    padding: SPACING.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-  },
-
-  dashboardIconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: RADII.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
-  },
-
-  tileTitle: {
-    fontFamily: FONTS.uiSemiBold,
-    fontSize: 13,
-    textAlign: 'center',
-  },
-
-  tileSubtitle: {
-    fontFamily: FONTS.uiRegular,
-    fontSize: 11,
-    textAlign: 'center',
-    lineHeight: 15,
-  },
-
-  // Hukamnama
-
-  hukamnamaCard: {
-    minHeight: 88,
-    padding: SPACING.md,
-    borderWidth: 1,
-    borderRadius: RADII.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-  },
-
-  hukamnamaIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: RADII.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  hukamnamaText: {
-    flex: 1,
-    gap: 5,
-  },
-
-  hukamnamaTitle: {
-    fontFamily: FONTS.editorialSemiBold,
-    fontSize: 18,
-  },
-
-  hukamnamaSubtitle: {
-    fontFamily: FONTS.uiRegular,
-    fontSize: 12,
-    lineHeight: 17,
-  },
-
-  // Continue reading
-
-  resumeCard: {
-    minHeight: 70,
-    padding: SPACING.md,
-    borderWidth: 1,
-    borderRadius: RADII.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-  },
-
-  resumeIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: RADII.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  resumeTitle: {
-    fontFamily: FONTS.uiSemiBold,
-    fontSize: 13,
-  },
-
-  resumeSubtitle: {
-    fontFamily: FONTS.uiRegular,
-    fontSize: 11,
-    marginTop: 3,
-  },
-
-  // More tools
-
-  section: {
-    gap: SPACING.sm,
-  },
-
-  sectionHeading: {
-    minHeight: 30,
+  sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: 2,
   },
 
-  sectionTitle: {
-    fontFamily: FONTS.editorialSemiBold,
-    fontSize: 19,
+  sectionLabel: {
+    fontFamily: FONTS.uiSemiBold,
+    fontSize: 11.5,
+    letterSpacing: 1.6,
+    textTransform: 'uppercase',
   },
 
-  sectionAction: {
+  sectionHeaderAction: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
   },
 
   sectionActionText: {
-    fontFamily: FONTS.uiMedium,
+    fontFamily: FONTS.uiSemiBold,
     fontSize: 12,
   },
 
-  linkGrid: {
+  // 1. Hero
+  hero: {
+    position: 'relative',
+    width: '100%',
+    height: 248,
+    overflow: 'hidden',
+    marginBottom: SPACING.sm,
+  },
+
+  heroImage: {
+    width: '100%',
+    height: '100%',
+  },
+
+  heroTopFade: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+  },
+
+  heroBottomFade: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+
+  heroMenuButton: {
+    position: 'absolute',
+    right: SPACING.base,
+    width: 42,
+    height: 42,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 4,
+  },
+
+  // 3. Find Gurbani Search
+  searchFieldWrap: {
+    minHeight: 54,
+    paddingLeft: SPACING.md,
+    paddingRight: SPACING.sm,
+    borderWidth: 1,
+    borderRadius: RADII.lg,
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
     gap: SPACING.sm,
   },
 
-  linkTile: {
-    width: '48%',
-    flexGrow: 1,
-    flexBasis: '46%',
-    minHeight: 86,
-    borderWidth: 1,
-    borderRadius: RADII.lg,
-    padding: SPACING.md,
+  searchLeadingBtn: {
+    padding: 4,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
   },
 
-  linkTileCompact: {
-    minWidth: '30%',
-    flexGrow: 1,
-    minHeight: 72,
+  searchTextInput: {
+    flex: 1,
+    fontFamily: FONTS.uiRegular,
+    fontSize: 14,
+    paddingVertical: 10,
+  },
+
+  searchSubmitBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  // 4. Explore Carousel
+  carouselTrack: {
+    paddingRight: SPACING.base,
+    gap: SPACING.md,
+  },
+
+  exploreCard: {
+    width: EXPLORE_CARD_WIDTH,
+    minHeight: 148,
+    borderWidth: 1,
+    borderRadius: RADII.lg,
+    padding: SPACING.base,
+    justifyContent: 'space-between',
+    gap: SPACING.md,
+  },
+
+  exploreIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  exploreTextGroup: {
+    gap: 4,
+  },
+
+  exploreTitle: {
+    fontFamily: FONTS.uiSemiBold,
+    fontSize: 15,
+  },
+
+  exploreSubtitle: {
+    fontFamily: FONTS.uiRegular,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+
+  // 5. Daily Hukamnama Photo Card
+  hukamCard: {
+    borderWidth: 1,
+    borderRadius: RADII.xl,
+    overflow: 'hidden',
+  },
+
+  hukamCardInner: {
+    position: 'relative',
+    minHeight: 196,
+    overflow: 'hidden',
+  },
+
+  hukamBgImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: 320,
+  },
+
+  hukamPrimaryScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: 320,
+    opacity: 0.78,
+  },
+
+  hukamBottomScrim: {
+    position: 'absolute',
+    left: 0,
+    bottom: 0,
+    width: '100%',
+    height: 54,
+    opacity: 0.2,
+  },
+
+  hukamForeground: {
+    position: 'relative',
+    zIndex: 2,
+    minHeight: 196,
+    padding: SPACING.base,
+    justifyContent: 'space-between',
+    gap: SPACING.md,
+  },
+
+  hukamTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+  },
+
+  hukamBadge: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 5,
+    borderRadius: RADII.full,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+
+  hukamBadgeText: {
+    fontFamily: FONTS.uiBold,
+    fontSize: 10.5,
+    letterSpacing: 1,
+  },
+
+  hukamAngPill: {
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 4,
+    borderRadius: RADII.full,
+    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+  },
+
+  hukamAngText: {
+    fontFamily: FONTS.uiSemiBold,
+    fontSize: 11,
+    color: '#F8FAFC',
+  },
+
+  hukamBody: {
+    gap: 6,
+    paddingVertical: 2,
+  },
+
+  hukamHeading: {
+    fontFamily: FONTS.editorialSemiBold,
+    fontSize: 22,
+    color: '#F8FAFC',
+  },
+
+  hukamSubtext: {
+    fontFamily: FONTS.uiRegular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: 'rgba(248, 250, 252, 0.82)',
+  },
+
+  hukamGurmukhi: {
+    fontFamily: FONTS.gurbaniMedium,
+    fontSize: 18.5,
+    lineHeight: 30,
+    color: '#F8FAFC',
+  },
+
+  hukamMetaLine: {
+    fontFamily: FONTS.uiRegular,
+    fontSize: 12,
+    color: 'rgba(248, 250, 252, 0.75)',
+  },
+
+  hukamFooter: {
+    paddingTop: SPACING.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(248, 250, 252, 0.16)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+  },
+
+  hukamFooterLocation: {
+    fontFamily: FONTS.uiRegular,
+    fontSize: 12,
+    color: 'rgba(248, 250, 252, 0.72)',
+  },
+
+  hukamReadAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+
+  hukamReadText: {
+    fontFamily: FONTS.uiSemiBold,
+    fontSize: 13,
+  },
+
+  // 6. Continue Your Paath
+  resumeCard: {
+    minHeight: 78,
+    padding: SPACING.base,
+    borderWidth: 1,
+    borderRadius: RADII.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+  },
+
+  resumeIconBadge: {
+    width: 46,
+    height: 46,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  resumeTitle: {
+    fontFamily: FONTS.uiSemiBold,
+    fontSize: 15,
+  },
+
+  resumeSubtitle: {
+    fontFamily: FONTS.uiRegular,
+    fontSize: 12.5,
+    marginTop: 3,
+  },
+
+  resumeArrowPill: {
+    width: 34,
+    height: 34,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  // 7. Discover
+  discoverList: {
+    gap: SPACING.sm,
+  },
+
+  discoverRowCard: {
+    minHeight: 68,
+    paddingHorizontal: SPACING.base,
+    paddingVertical: SPACING.md,
+    borderWidth: 1,
+    borderRadius: RADII.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+  },
+
+  discoverIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  discoverTitle: {
+    fontFamily: FONTS.uiSemiBold,
+    fontSize: 14,
+  },
+
+  discoverSubtitle: {
+    fontFamily: FONTS.uiRegular,
+    fontSize: 12,
+    marginTop: 2,
+  },
+
+  // 8. More Spiritual Tools
+  toolsRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+
+  toolTile: {
+    flex: 1,
+    minHeight: 82,
     borderWidth: 1,
     borderRadius: RADII.md,
     padding: SPACING.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
+    gap: 8,
   },
 
-  linkTileTitle: {
+  toolIconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  toolTitle: {
     fontFamily: FONTS.uiMedium,
     fontSize: 12,
     textAlign: 'center',
   },
 
   // Error
-
   errorText: {
     fontFamily: FONTS.uiMedium,
     fontSize: 12,
@@ -1063,33 +1374,35 @@ const styles = StyleSheet.create({
   },
 
   // Menu
-
   menuBackdrop: {
     flex: 1,
     alignItems: 'flex-end',
-    paddingTop: 62,
     paddingHorizontal: SPACING.base,
   },
 
   menuCard: {
-    width: 230,
-    padding: SPACING.xs,
+    width: 244,
+    paddingVertical: SPACING.xs,
     borderWidth: 1,
-    borderRadius: RADII.md,
-    elevation: 5,
+    borderRadius: RADII.lg,
+    elevation: 6,
   },
 
   menuItem: {
-    minHeight: 48,
-    paddingHorizontal: SPACING.md,
+    minHeight: 46,
+    paddingHorizontal: SPACING.base,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
   },
 
+  menuItemBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+
   menuItemText: {
     fontFamily: FONTS.uiMedium,
-    fontSize: 13,
+    fontSize: 13.5,
   },
 });
 

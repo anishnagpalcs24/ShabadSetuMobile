@@ -393,3 +393,35 @@ export const IconRefresh = ({ size = 16, color = '#24483D' }) => (
     />
   </Svg>
 );
+  
+export const IconSparkles = ({ size = 18, color = '#D6B364' }) => (  
+  <Svg width={size} height={size} viewBox="0 0 24 24">  
+    <Path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z" {...strokeProps(color)} />  
+    <Path d="M5 4l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" {...strokeProps(color)} />  
+  </Svg>  
+);  
+  
+export const IconShield = ({ size = 18, color = '#24483D' }) => (  
+  <Svg width={size} height={size} viewBox="0 0 24 24">  
+    <Path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" {...strokeProps(color)} />  
+  </Svg>  
+);  
+  
+export const IconFeather = ({ size = 18, color = '#24483D' }) => (  
+  <Svg width={size} height={size} viewBox="0 0 24 24">  
+    <Path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" {...strokeProps(color)} />  
+    <Line x1="16" y1="8" x2="2" y2="22" {...strokeProps(color)} />  
+    <Line x1="17" y1="15" x2="9" y2="15" {...strokeProps(color)} />  
+  </Svg>  
+);
+
+export const IconGlobe = ({ size = 18, color = '#24483D' }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Circle cx="12" cy="12" r="10" {...strokeProps(color)} />
+    <Line x1="2" y1="12" x2="22" y2="12" {...strokeProps(color)} />
+    <Path
+      d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
+      {...strokeProps(color)}
+    />
+  </Svg>
+);

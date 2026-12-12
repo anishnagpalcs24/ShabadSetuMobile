@@ -8,11 +8,13 @@ import {
   View,
 } from 'react-native';
 
-import { IconArrowRight,Radio } from './Icons';
+import { IconArrowRight, IconPlay, Radio } from './Icons';
 import { FONTS, RADII, SPACING } from '../theme/tokens';
 
 export const OFFICIAL_SGPC_LIVE_URL =
   'https://sgpc.net/live-kirtan-sri-harmandir-sahib/';
+
+const sanctuaryThumb = require('../assets/images/hero-sanctuary.jpg');
 
 export const LiveKirtanCard = ({ colors }) => {
   const [opening, setOpening] = useState(false);
@@ -42,65 +44,110 @@ export const LiveKirtanCard = ({ colors }) => {
       style={({ pressed }) => [
         styles.card,
         {
-          backgroundColor: pressed
-            ? colors.surfaceActive
-            : colors.surface,
-          borderColor: pressed ? colors.borderSubtle : colors.border_2,
-          opacity: opening ? 0.75 : 1,
+          backgroundColor: colors.surface,
+          borderColor: pressed ? colors.primary : colors.border,
+          opacity: opening ? 0.78 : pressed ? 0.94 : 1,
         },
       ]}
     >
-      {/* Top Row */}
+      {/* Subtle fixed upper scrim for surface depth without Fabric layout loops */}
+      <View
+        pointerEvents="none"
+        style={[
+          styles.topWash,
+          { backgroundColor: colors.surface_2 || colors.surfaceHover },
+        ]}
+      />
+
+      {/* Main Content Row */}
       <View style={styles.topRow}>
-        <Image 
-          source={require('../assets/images/hero-sanctuary.jpg')}
-          style={styles.thumbnail}
-          resizeMode="cover"
-          accessibilityLabel="Sri Harmandir Sahib"
-        />
+        <View
+          style={[
+            styles.thumbWrap,
+            {
+              borderColor: colors.border_2 || colors.border,
+              backgroundColor: colors.surface_2 || colors.surfaceHover,
+            },
+          ]}
+        >
+          <Image
+            source={sanctuaryThumb}
+            style={styles.thumbnail}
+            resizeMode="cover"
+            accessibilityLabel="Sri Harmandir Sahib"
+          />
+        </View>
 
         <View style={styles.details}>
           <View
             style={[
               styles.badge,
-              { backgroundColor: colors.accentSoft },
+              {
+                backgroundColor: colors.errorSoft,
+                borderColor: colors.error,
+              },
             ]}
           >
-            
-          
-          <Radio
-            size={18}
-            color={colors.primary}
-          />
-       
-         
+            <View style={[styles.liveDot, { backgroundColor: colors.error }]} />
+            <Radio size={12} color={colors.error} />
+            <Text style={[styles.badgeText, { color: colors.error }]}>
+              LIVE
+            </Text>
           </View>
-            
 
-          <Text style={[styles.title, { color: colors.text }]}>
+          <Text
+            numberOfLines={1}
+            style={[styles.title, { color: colors.heading || colors.text }]}
+          >
             Sri Harmandir Sahib
           </Text>
 
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Gurbani Kirtan · Amritsar
+          <Text
+            numberOfLines={1}
+            style={[styles.subtitle, { color: colors.textSecondary }]}
+          >
+            Gurbani Kirtan · Sri Amritsar
           </Text>
         </View>
 
-        {!opening && (
-          <IconArrowRight
-            size={18}
-            color={colors.primary}
-          />
-        )}
+        <View
+          style={[
+            styles.playActionBtn,
+            {
+              backgroundColor: colors.primary,
+              borderColor: colors.iconBorder || colors.border_2,
+            },
+          ]}
+        >
+          <IconPlay size={15} color={colors.onPrimary} />
+        </View>
       </View>
 
-      {/* Description */}
-      <Text style={[styles.note, { color: colors.muted }]}>
-        Listen on SGPC&apos;s official broadcast. Playback opens on their
-        website.
-      </Text>
+      {/* Footer Info & External Link Indicator */}
+      <View
+        style={[
+          styles.footerRow,
+          { borderTopColor: colors.borderSubtle || colors.border },
+        ]}
+      >
+        <Text
+          numberOfLines={1}
+          style={[styles.note, { color: colors.muted }]}
+        >
+          Official SGPC broadcast · Opens on sgpc.net
+        </Text>
 
-      {/* Error Message */}
+        <View style={styles.listenLinkWrap}>
+          <Text style={[styles.listenLinkText, { color: colors.accentGold || colors.accent }]}>
+            Listen Live
+          </Text>
+          <IconArrowRight
+            size={14}
+            color={colors.accentGold || colors.accent}
+          />
+        </View>
+      </View>
+
       {Boolean(error) && (
         <Text
           accessibilityRole="alert"
@@ -116,14 +163,20 @@ export const LiveKirtanCard = ({ colors }) => {
 const styles = StyleSheet.create({
   card: {
     width: '100%',
-    flexDirection: 'column',
+    overflow: 'hidden',
     borderWidth: 1,
-    borderRadius: RADII.lg,
+    borderRadius: RADII.xl,
     padding: SPACING.base,
     gap: SPACING.md,
-    boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)',
-   
-    borderColor: '#b4bdba',
+  },
+
+  topWash: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 76,
+    opacity: 0.24,
   },
 
   topRow: {
@@ -131,67 +184,99 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
+  },
 
-   
+  thumbWrap: {
+    width: 84,
+    height: 84,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    overflow: 'hidden',
   },
 
   thumbnail: {
-    width: 70,
-    height: 70,
-    borderRadius: RADII.md,
-   
-    borderWidth: 1,
-    borderColor: '#D8E2D9',
+    width: '100%',
+    height: '100%',
   },
 
   details: {
     flex: 1,
     minWidth: 0,
-    gap: 3,
+    gap: 5,
   },
 
   badge: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
+    paddingVertical: 3,
     borderRadius: RADII.full,
+    borderWidth: StyleSheet.hairlineWidth,
+    marginBottom: 1,
   },
 
   liveDot: {
-    width: 7,
-    height: 7,
+    width: 6,
+    height: 6,
     borderRadius: RADII.full,
-    backgroundColor: '#B33A32',
   },
 
   badgeText: {
     fontFamily: FONTS.uiBold,
     fontSize: 10,
-    letterSpacing: 0.5,
+    letterSpacing: 0.9,
   },
 
   title: {
     fontFamily: FONTS.editorialSemiBold,
-    fontSize: 16,
+    fontSize: 18,
+    lineHeight: 23,
   },
 
   subtitle: {
     fontFamily: FONTS.uiRegular,
-    fontSize: 12,
+    fontSize: 12.5,
+  },
+
+  playActionBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  footerRow: {
+    paddingTop: SPACING.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
   },
 
   note: {
-    width: '100%',
+    flex: 1,
     fontFamily: FONTS.uiRegular,
+    fontSize: 11.5,
+  },
+
+  listenLinkWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+
+  listenLinkText: {
+    fontFamily: FONTS.uiSemiBold,
     fontSize: 12,
-    lineHeight: 18,
   },
 
   error: {
-    fontFamily: FONTS.uiRegular,
+    fontFamily: FONTS.uiMedium,
     fontSize: 12,
   },
 });

@@ -1,15 +1,20 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+
 import {
   DarkTheme,
   DefaultTheme,
   NavigationContainer,
 } from '@react-navigation/native';
+
+import mobileAds from 'react-native-google-mobile-ads';
+
 import {
   UserPreferencesProvider,
   useUserPreferences,
 } from './src/context/UserPreferencesContext';
+
 import { ReaderProvider } from './src/context/ReaderContext';
 import { AudioPlayerProvider } from './src/context/AudioPlayerContext';
 import { AppNavigator } from './src/navigation/AppNavigator';
@@ -36,6 +41,7 @@ const ShabadSetuShell = () => {
         barStyle={isDark || amritvelaMode ? 'light-content' : 'dark-content'}
         backgroundColor={colors.surface}
       />
+
       <NavigationContainer theme={navTheme}>
         <AppNavigator />
       </NavigationContainer>
@@ -44,6 +50,17 @@ const ShabadSetuShell = () => {
 };
 
 const App = () => {
+  useEffect(() => {
+    mobileAds()
+      .initialize()
+      .then(() => {
+        console.log('AdMob SDK initialized successfully');
+      })
+      .catch(error => {
+        console.warn('AdMob initialization failed:', error);
+      });
+  }, []);
+
   return (
     <SafeAreaProvider>
       <UserPreferencesProvider>
