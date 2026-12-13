@@ -79,21 +79,7 @@ export const LiveKirtanCard = ({ colors }) => {
         </View>
 
         <View style={styles.details}>
-          <View
-            style={[
-              styles.badge,
-              {
-                backgroundColor: colors.errorSoft,
-                borderColor: colors.error,
-              },
-            ]}
-          >
-            <View style={[styles.liveDot, { backgroundColor: colors.error }]} />
-            <Radio size={12} color={colors.error} />
-            <Text style={[styles.badgeText, { color: colors.error }]}>
-              LIVE
-            </Text>
-          </View>
+          
 
           <Text
             numberOfLines={1}
@@ -114,7 +100,7 @@ export const LiveKirtanCard = ({ colors }) => {
           style={[
             styles.playActionBtn,
             {
-              backgroundColor: colors.primary,
+              backgroundColor: colors.iconBg || colors.surface_2,
               borderColor: colors.iconBorder || colors.border_2,
             },
           ]}

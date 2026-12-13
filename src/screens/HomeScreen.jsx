@@ -50,7 +50,13 @@ const sanctuaryImage = require('../assets/images/hero-sanctuary.jpg');
 
 const EXPLORE_CARD_WIDTH = 164;
 
-const SectionLabel = ({ title, colors, rightLabel, onRightPress }) => (
+const SectionLabel = ({
+  title,
+  colors,
+  rightLabel,
+  onRightPress,
+  rightLabelColor,
+}) => (
   <View style={styles.sectionHeaderRow}>
     <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
       {title}
@@ -62,7 +68,12 @@ const SectionLabel = ({ title, colors, rightLabel, onRightPress }) => (
         hitSlop={8}
         style={styles.sectionHeaderAction}
       >
-        <Text style={[styles.sectionActionText, { color: colors.accent }]}>
+        <Text
+          style={[
+            styles.sectionActionText,
+            { color: rightLabelColor || colors.accent },
+          ]}
+        >
           {rightLabel}
         </Text>
         <IconArrowRight size={13} color={colors.accent} />
@@ -115,7 +126,7 @@ export const HomeScreen = ({ navigation }) => {
   useEffect(() => {
     let active = true;
     fetchTodayHukamnama()
-      .then((data) => {
+      .then(data => {
         if (active && data) {
           setHukamnamaPreview(data);
         }
@@ -142,7 +153,7 @@ export const HomeScreen = ({ navigation }) => {
   );
 
   const navigateToBani = useCallback(
-    (baniId) => {
+    baniId => {
       navigation.navigate('Nitnem', {
         screen: 'BaniReader',
         params: { baniId },
@@ -332,8 +343,16 @@ export const HomeScreen = ({ navigation }) => {
                 x2="0%"
                 y2="100%"
               >
-                <Stop offset="0%" stopColor={colors.heroStart} stopOpacity={0.5} />
-                <Stop offset="100%" stopColor={colors.heroStart} stopOpacity={0} />
+                <Stop
+                  offset="0%"
+                  stopColor={colors.heroStart}
+                  stopOpacity={0.5}
+                />
+                <Stop
+                  offset="100%"
+                  stopColor={colors.heroStart}
+                  stopOpacity={0}
+                />
               </LinearGradient>
             </Defs>
             <Rect width="100%" height="100%" fill="url(#homeHeroFadeTop)" />
@@ -377,6 +396,7 @@ export const HomeScreen = ({ navigation }) => {
               title="FIND GURBANI"
               colors={colors}
               rightLabel="Advanced"
+              rightLabelColor={colors.heading}
               onRightPress={() => navigation.navigate('SearchTab')}
             />
             <View
@@ -426,73 +446,6 @@ export const HomeScreen = ({ navigation }) => {
                 <IconArrowRight size={16} color={colors.onPrimary} />
               </Pressable>
             </View>
-          </View>
-
-          {/* ============================================ */}
-          {/* 4. EXPLORE (Uniform Carousel: #0A2142) */}
-          {/* ============================================ */}
-          <View style={styles.sectionBlock}>
-            <SectionLabel title="EXPLORE" colors={colors} />
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              decelerationRate="fast"
-              snapToInterval={EXPLORE_CARD_WIDTH + SPACING.md}
-              snapToAlignment="start"
-              contentContainerStyle={styles.carouselTrack}
-            >
-              {exploreItems.map((item) => {
-                const ItemIcon = item.icon;
-                return (
-                  <Pressable
-                    key={item.id}
-                    accessibilityRole="button"
-                    onPress={item.onPress}
-                    style={({ pressed }) => [
-                      styles.exploreCard,
-                      {
-                        backgroundColor: colors.surface,
-                        borderColor: pressed ? colors.primary : colors.border,
-                        opacity: pressed ? 0.88 : 1,
-                      },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.exploreIconBox,
-                        {
-                          backgroundColor: iconBadgeColor,
-                          borderColor: colors.iconBorder || colors.border_2,
-                        },
-                      ]}
-                    >
-                      <ItemIcon size={21} color={iconGlyphColor} />
-                    </View>
-
-                    <View style={styles.exploreTextGroup}>
-                      <Text
-                        numberOfLines={1}
-                        style={[
-                          styles.exploreTitle,
-                          { color: colors.heading || colors.text },
-                        ]}
-                      >
-                        {item.title}
-                      </Text>
-                      <Text
-                        numberOfLines={2}
-                        style={[
-                          styles.exploreSubtitle,
-                          { color: colors.textSecondary },
-                        ]}
-                      >
-                        {item.subtitle}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
           </View>
 
           {/* ============================================ */}
@@ -631,6 +584,73 @@ export const HomeScreen = ({ navigation }) => {
           </View>
 
           {/* ============================================ */}
+          {/* 4. EXPLORE (Uniform Carousel: #0A2142) */}
+          {/* ============================================ */}
+          <View style={styles.sectionBlock}>
+            <SectionLabel title="EXPLORE" colors={colors} />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              decelerationRate="fast"
+              snapToInterval={EXPLORE_CARD_WIDTH + SPACING.md}
+              snapToAlignment="start"
+              contentContainerStyle={styles.carouselTrack}
+            >
+              {exploreItems.map(item => {
+                const ItemIcon = item.icon;
+                return (
+                  <Pressable
+                    key={item.id}
+                    accessibilityRole="button"
+                    onPress={item.onPress}
+                    style={({ pressed }) => [
+                      styles.exploreCard,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: pressed ? colors.primary : colors.border,
+                        opacity: pressed ? 0.88 : 1,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.exploreIconBox,
+                        {
+                          backgroundColor: iconBadgeColor,
+                          borderColor: colors.iconBorder || colors.border_2,
+                        },
+                      ]}
+                    >
+                      <ItemIcon size={21} color={iconGlyphColor} />
+                    </View>
+
+                    <View style={styles.exploreTextGroup}>
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.exploreTitle,
+                          { color: colors.heading || colors.text },
+                        ]}
+                      >
+                        {item.title}
+                      </Text>
+                      <Text
+                        numberOfLines={2}
+                        style={[
+                          styles.exploreSubtitle,
+                          { color: colors.textSecondary },
+                        ]}
+                      >
+                        {item.subtitle}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          {/* ============================================ */}
           {/* 6. CONTINUE YOUR PAATH (Secondary: #1C3F70) */}
           {/* ============================================ */}
           <View style={styles.sectionBlock}>
@@ -713,7 +733,7 @@ export const HomeScreen = ({ navigation }) => {
           <View style={styles.sectionBlock}>
             <SectionLabel title="DISCOVER" colors={colors} />
             <View style={styles.discoverList}>
-              {discoverItems.map((item) => {
+              {discoverItems.map(item => {
                 const ItemIcon = item.icon;
                 return (
                   <Pressable
@@ -771,82 +791,84 @@ export const HomeScreen = ({ navigation }) => {
               })}
             </View>
           </View>
+{/* ============================================ */}
+{/* 8. MORE SPIRITUAL TOOLS */}
+{/* ============================================ */}
+<View style={styles.sectionBlock}>
+  <SectionLabel title="MORE SPIRITUAL TOOLS" colors={colors} />
 
-          {/* ============================================ */}
-          {/* 8. MORE SPIRITUAL TOOLS (Uniform: #1C3F70) */}
-          {/* ============================================ */}
-          <View style={styles.sectionBlock}>
-            <SectionLabel title="MORE SPIRITUAL TOOLS" colors={colors} />
-            <View style={styles.toolsRow}>
-              {[
-                {
-                  id: 'sehaj',
-                  label: 'Sehaj Paath',
-                  icon: IconBookOpen,
-                  onPress: () => navigation.navigate('Progress'),
-                },
-                {
-                  id: 'bookmarks',
-                  label: 'Bookmarks',
-                  icon: IconBookmark,
-                  onPress: () =>
-                    navigation.navigate('Library', {
-                      initialTab: 'bookmarks',
-                    }),
-                },
-                {
-                  id: 'notes',
-                  label: 'Notes',
-                  icon: IconNote,
-                  onPress: () =>
-                    navigation.navigate('Library', {
-                      initialTab: 'notes',
-                    }),
-                },
-              ].map((tool) => {
-                const ToolIcon = tool.icon;
-                return (
-                  <Pressable
-                    key={tool.id}
-                    accessibilityRole="button"
-                    onPress={tool.onPress}
-                    style={({ pressed }) => [
-                      styles.toolTile,
-                      {
-                        backgroundColor: colors.surface_2 || colors.surface,
-                        borderColor: pressed
-                          ? colors.primary
-                          : colors.border_2 || colors.border,
-                        opacity: pressed ? 0.88 : 1,
-                      },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.toolIconCircle,
-                        {
-                          backgroundColor: isDark
-                            ? colors.surfaceLight
-                            : colors.surface,
-                        },
-                      ]}
-                    >
-                      <ToolIcon
-                        size={18}
-                        color={isDark ? colors.accent : colors.primary}
-                      />
-                    </View>
-                    <Text
-                      numberOfLines={1}
-                      style={[styles.toolTitle, { color: colors.text }]}
-                    >
-                      {tool.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+  <View style={styles.toolsRow}>
+    {[
+      {
+        id: 'sehaj',
+        label: 'Sehaj Paath',
+        icon: IconBookOpen,
+        onPress: () => navigation.navigate('Progress'),
+      },
+      {
+        id: 'bookmarks',
+        label: 'Bookmarks',
+        icon: IconBookmark,
+        onPress: () =>
+          navigation.navigate('Library', {
+            initialTab: 'bookmarks',
+          }),
+      },
+      {
+        id: 'notes',
+        label: 'Notes',
+        icon: IconNote,
+        onPress: () =>
+          navigation.navigate('Library', {
+            initialTab: 'notes',
+          }),
+      },
+    ].map(tool => {
+      const ToolIcon = tool.icon;
+
+      return (
+        <Pressable
+          key={tool.id}
+          accessibilityRole="button"
+          onPress={tool.onPress}
+          style={({ pressed }) => [
+            styles.toolTile,
+            {
+              backgroundColor: colors.surface_2 || colors.surface,
+              borderColor: pressed
+                ? colors.primary
+                : colors.border_2 || colors.border,
+              opacity: pressed ? 0.88 : 1,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.toolIconCircle,
+              {
+                backgroundColor: isDark
+                  ? colors.surfaceLight
+                  : colors.surface,
+              },
+            ]}
+          >
+            <ToolIcon
+              size={18}
+              color={isDark ? '#FFFFFF' : colors.primary}
+            />
           </View>
+
+          <Text
+            numberOfLines={1}
+            style={[styles.toolTitle, { color: colors.text }]}
+          >
+            {tool.label}
+          </Text>
+        </Pressable>
+      );
+    })}
+  </View>
+</View>
 
           {Boolean(dashboardError) && (
             <Text
@@ -904,10 +926,7 @@ export const HomeScreen = ({ navigation }) => {
               ]}
             >
               {isDark ? (
-                <IconSun
-                  size={18}
-                  color={colors.accentGold || colors.accent}
-                />
+                <IconSun size={18} color={colors.accentGold || colors.accent} />
               ) : (
                 <IconMoon
                   size={18}

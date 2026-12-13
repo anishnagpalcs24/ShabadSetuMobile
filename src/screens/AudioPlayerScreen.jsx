@@ -186,7 +186,7 @@ export const AudioPlayerScreen = ({ navigation, route }) => {
         <View
           style={[
             styles.playerCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
+            { backgroundColor: colors.tab, borderColor: colors.border },
           ]}
         >
           {/* Emblem */}
@@ -194,8 +194,8 @@ export const AudioPlayerScreen = ({ navigation, route }) => {
             style={[
               styles.emblemCircle,
               {
-                backgroundColor: colors.surfaceHover,
-                borderColor: colors.accent,
+                backgroundColor: colors.tabBarBackground,
+                borderColor: '#16335b',
               },
             ]}
           >
@@ -368,7 +368,7 @@ export const AudioPlayerScreen = ({ navigation, route }) => {
                 onPress={() => seekBy(-15)}
                 style={[
                   styles.skipPill,
-                  { backgroundColor: colors.surfaceHover, borderColor: colors.border },
+                  { backgroundColor: colors.tabBarBackground, borderColor: '#16335b' },
                 ]}
               >
                 <Text style={[styles.skipPillText, { color: colors.text }]}>
@@ -379,7 +379,7 @@ export const AudioPlayerScreen = ({ navigation, route }) => {
                 onPress={() => seekBy(15)}
                 style={[
                   styles.skipPill,
-                  { backgroundColor: colors.surfaceHover, borderColor: colors.border },
+                  { backgroundColor: colors.tabBarBackground, borderColor: '#16335b' },
                 ]}
               >
                 <Text style={[styles.skipPillText, { color: colors.text }]}>
@@ -406,8 +406,8 @@ export const AudioPlayerScreen = ({ navigation, route }) => {
                       {
                         backgroundColor: selected
                           ? colors.primary
-                          : colors.surfaceHover,
-                        borderColor: selected ? colors.primary : colors.border,
+                          : colors.tabBarBackground,
+                        borderColor: selected ? colors.primary : '#16335b',
                       },
                     ]}
                   >
@@ -437,8 +437,8 @@ export const AudioPlayerScreen = ({ navigation, route }) => {
               style={[
                 styles.readBaniBtn,
                 {
-                  backgroundColor: colors.surfaceHover,
-                  borderColor: colors.border,
+                  backgroundColor: colors.tabBarBackground,
+                  borderColor: '#16335b',
                 },
               ]}
             >

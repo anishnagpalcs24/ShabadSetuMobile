@@ -106,7 +106,7 @@ const SettingsSection = ({ title, colors, children }) => (
       style={[
         styles.sectionCard,
         {
-          backgroundColor: colors.surface,
+          backgroundColor: colors.tabBarBackground,
           borderColor: colors.border,
         },
       ]}
@@ -239,8 +239,8 @@ const SelectionSheet = ({
         style={[
           styles.bottomSheet,
           {
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
+            backgroundColor: colors.tabBarBackground,
+            borderColor: colors.border_3,
           },
         ]}
       >

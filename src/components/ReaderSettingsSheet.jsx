@@ -1,3 +1,4 @@
+
 import React from 'react';
 import {
   Modal,
@@ -19,21 +20,33 @@ import {
   SPACING,
 } from '../theme/tokens';
 
-const FONT_SIZE_OPTIONS = [
-  { id: 'small', label: 'Small' },
-  { id: 'medium', label: 'Medium' },
-  { id: 'large', label: 'Large' },
-  { id: 'xlarge', label: 'Extra' },
+const FONT_OPTIONS = [
+  { id: 'small', label: 'S' },
+  { id: 'medium', label: 'M' },
+  { id: 'large', label: 'L' },
+  { id: 'xlarge', label: 'XL' },
 ];
 
-const PreferenceSwitchRow = ({
+const SectionTitle = ({ title, subtitle, colors }) => (
+  <View style={styles.sectionHeading}>
+    <Text style={[styles.sectionTitle, { color: colors.heading }]}>
+      {title}
+    </Text>
+    {!!subtitle && (
+      <Text style={[styles.sectionSubtitle, { color: colors.muted }]}>
+        {subtitle}
+      </Text>
+    )}
+  </View>
+);
+
+const SettingRow = ({
   label,
   description,
   value,
   onChange,
   colors,
-  isDark,
-  last = false,
+  last,
 }) => (
   <View
     style={[
@@ -44,17 +57,12 @@ const PreferenceSwitchRow = ({
       },
     ]}
   >
-    <View style={styles.settingCopy}>
-      <Text style={[styles.settingTitle, { color: colors.text }]}>
+    <View style={styles.settingText}>
+      <Text style={[styles.settingLabel, { color: colors.text }]}>
         {label}
       </Text>
       {!!description && (
-        <Text
-          style={[
-            styles.settingDescription,
-            { color: colors.textSecondary },
-          ]}
-        >
+        <Text style={[styles.settingDescription, { color: colors.muted }]}>
           {description}
         </Text>
       )}
@@ -63,28 +71,27 @@ const PreferenceSwitchRow = ({
     <Switch
       value={Boolean(value)}
       onValueChange={onChange}
-      trackColor={{ false: colors.border, true: colors.primary }}
-      thumbColor={value ? colors.onPrimary : isDark ? colors.textSecondary : '#FFFFFF'}
+      trackColor={{
+        false: colors.border,
+        true: colors.accent,
+      }}
+      thumbColor={value ? '#FFFFFF' : '#CBD5E1'}
       ios_backgroundColor={colors.border}
     />
   </View>
 );
 
-const SectionHeading = ({ title, description, colors }) => (
-  <View style={styles.sectionHeading}>
-    <Text style={[styles.sectionTitle, { color: colors.heading }]}>
-      {title}
-    </Text>
-    {!!description && (
-      <Text
-        style={[
-          styles.sectionDescription,
-          { color: colors.textSecondary },
-        ]}
-      >
-        {description}
-      </Text>
-    )}
+const SettingsCard = ({ children, colors }) => (
+  <View
+    style={[
+      styles.card,
+      {
+        backgroundColor: colors.surface,
+        borderColor: colors.border,
+      },
+    ]}
+  >
+    {children}
   </View>
 );
 
@@ -120,30 +127,26 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
 
   const scriptureOptions = [
     {
-      key: 'gurbani',
-      label: 'Original Gurbani (Gurmukhi)',
-      description: 'Display the original scripture text.',
+      label: 'Original Gurbani',
+      description: 'Display the original Gurmukhi scripture.',
       value: showGurbani,
       onChange: setShowGurbani,
     },
     {
-      key: 'english',
       label: 'English Translation',
-      description: 'Show the available English meaning below each verse.',
+      description: 'Display the English translation where available.',
       value: englishTranslation,
       onChange: setEnglishTranslation,
     },
     {
-      key: 'teeka',
-      label: 'Punjabi Teeka (ਪੰਜਾਬੀ ਟੀਕਾ)',
-      description: 'Show the available Punjabi explanation and meaning.',
+      label: 'Punjabi Teeka',
+      description: 'Display Punjabi commentary and explanations where available.',
       value: punjabiTeeka,
       onChange: setPunjabiTeeka,
     },
     {
-      key: 'larivaar',
-      label: 'Larivaar Script (ਲੜੀਵਾਰ ਸਰੂਪ)',
-      description: 'Display Gurmukhi words continuously without spaces.',
+      label: 'Larivaar Script',
+      description: 'Display Gurbani in continuous text without word spacing.',
       value: larivaar,
       onChange: setLarivaar,
     },
@@ -151,16 +154,14 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
 
   const transliterationOptions = [
     {
-      key: 'roman',
-      label: 'English (Roman) Transliteration',
-      description: 'Show Romanized pronunciation where available.',
+      label: 'English Transliteration',
+      description: 'Display Roman-script pronunciation.',
       value: punjlish,
       onChange: setPunjlish,
     },
     {
-      key: 'hindi',
-      label: 'Hindi (Devanagari) Transliteration',
-      description: 'Show Devanagari pronunciation where available.',
+      label: 'Hindi Transliteration',
+      description: 'Display Devanagari-script pronunciation.',
       value: hindiTransliteration,
       onChange: setHindiTransliteration,
     },
@@ -181,10 +182,10 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
         ]}
       >
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close reader settings"
           style={styles.backdropTouch}
           onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close reader settings"
         />
 
         <View
@@ -198,7 +199,10 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
           ]}
         >
           <View
-            style={[styles.handle, { backgroundColor: colors.border }]}
+            style={[
+              styles.handle,
+              { backgroundColor: colors.border },
+            ]}
           />
 
           {/* Header */}
@@ -220,28 +224,23 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
 
               <View style={styles.headerText}>
                 <Text style={[styles.title, { color: colors.heading }]}>
-                  ਸੈਟਿੰਗਜ਼ · Reader Settings
+                  Reader Settings
                 </Text>
-                <Text
-                  style={[
-                    styles.subtitle,
-                    { color: colors.textSecondary },
-                  ]}
-                >
-                  Personalize your Gurbani reading
+                <Text style={[styles.subtitle, { color: colors.muted }]}>
+                  Customize your reading experience
                 </Text>
               </View>
             </View>
 
             <Pressable
+              onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel="Close settings"
-              onPress={onClose}
-              hitSlop={10}
               style={[
                 styles.closeButton,
-                { backgroundColor: colors.surfaceHover },
+                { backgroundColor: colors.surface_2 },
               ]}
+              hitSlop={8}
             >
               <IconClose size={19} color={colors.textSecondary} />
             </Pressable>
@@ -252,83 +251,83 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.body}
           >
-            {/* Typography and appearance */}
-            <View
-              style={[
-                styles.sectionCard,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <SectionHeading
-                title="Typography & Appearance"
-                description="Set the reading style that feels right for you."
+            {/* Appearance */}
+            <SettingsCard colors={colors}>
+              <SectionTitle
+                title="Appearance"
+                subtitle="Customize your scripture reading preferences."
                 colors={colors}
               />
 
-              <View style={styles.block}>
-                <Text style={[styles.fieldLabel, { color: colors.text }]}>
-                  Gurbani font size
-                </Text>
+              <Text style={[styles.fieldLabel, { color: colors.text }]}>
+                Gurbani Font Size
+              </Text>
 
-                <View style={styles.fontSizeRow}>
-                  {FONT_SIZE_OPTIONS.map(option => {
-                    const selected = fontSize === option.id;
+              <View style={styles.fontSizeRow}>
+                {FONT_OPTIONS.map(option => {
+                  const selected = fontSize === option.id;
 
-                    return (
-                      <Pressable
-                        key={option.id}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        onPress={() => setFontSize(option.id)}
+                  return (
+                    <Pressable
+                      key={option.id}
+                      onPress={() => setFontSize(option.id)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      style={[
+                        styles.fontButton,
+                        {
+                          backgroundColor: selected
+                            ? colors.accent
+                            : colors.surface_2,
+                          borderColor: selected
+                            ? colors.accent
+                            : colors.border,
+                        },
+                      ]}
+                    >
+                      <Text
                         style={[
-                          styles.fontSizeButton,
+                          styles.fontButtonText,
                           {
-                            backgroundColor: selected
-                              ? colors.primary
-                              : colors.surfaceHover,
-                            borderColor: selected
-                              ? colors.primary
-                              : colors.border,
+                            color: selected
+                              ? '#FFFFFF'
+                              : colors.textSecondary,
                           },
                         ]}
                       >
-                        <Text
-                          style={[
-                            styles.fontSizeButtonText,
-                            {
-                              color: selected
-                                ? colors.onPrimary
-                                : colors.textSecondary,
-                            },
-                          ]}
-                        >
-                          {option.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
+                        {option.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
               </View>
 
-              {/* Live preview */}
+              {/* Preview */}
               <View
                 style={[
-                  styles.previewCard,
+                  styles.preview,
                   {
-                    backgroundColor: colors.surfaceHover,
+                    backgroundColor: colors.surface_2,
                     borderColor: colors.borderSubtle,
                   },
                 ]}
               >
-                <View style={styles.previewTopRow}>
-                  <Text style={[styles.previewLabel, { color: colors.muted }]}>
-                    LIVE PREVIEW
+                <View style={styles.previewHeader}>
+                  <Text
+                    style={[
+                      styles.previewCaption,
+                      { color: colors.muted },
+                    ]}
+                  >
+                    PREVIEW
                   </Text>
-                  <Text style={[styles.previewSize, { color: colors.accent }]}>
-                    {FONT_SIZE_OPTIONS.find(item => item.id === fontSize)?.label || 'Medium'}
+                  <Text
+                    style={[
+                      styles.previewSize,
+                      { color: colors.accent },
+                    ]}
+                  >
+                    {fontSize.toUpperCase()}
                   </Text>
                 </View>
 
@@ -348,14 +347,11 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
                 </Text>
               </View>
 
-              {/* Theme toggle */}
+              {/* Theme */}
               <View
                 style={[
                   styles.themeRow,
-                  {
-                    backgroundColor: colors.surfaceHover,
-                    borderColor: colors.border,
-                  },
+                  { borderTopColor: colors.borderSubtle },
                 ]}
               >
                 <View
@@ -371,17 +367,22 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
                   )}
                 </View>
 
-                <View style={styles.themeCopy}>
-                  <Text style={[styles.settingTitle, { color: colors.text }]}>
-                    Dark Sanctuary Theme
+                <View style={styles.themeText}>
+                  <Text
+                    style={[
+                      styles.settingLabel,
+                      { color: colors.text },
+                    ]}
+                  >
+                    Dark Theme
                   </Text>
                   <Text
                     style={[
                       styles.settingDescription,
-                      { color: colors.textSecondary },
+                      { color: colors.muted },
                     ]}
                   >
-                    {isDark ? 'Dark appearance is active' : 'Light appearance is active'}
+                    {isDark ? 'Dark mode enabled' : 'Light mode enabled'}
                   </Text>
                 </View>
 
@@ -390,110 +391,49 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
                   onValueChange={toggleTheme}
                   trackColor={{
                     false: colors.border,
-                    true: colors.primary,
+                    true: colors.accent,
                   }}
-                  thumbColor={isDark ? colors.onPrimary : '#FFFFFF'}
+                  thumbColor="#FFFFFF"
                   ios_backgroundColor={colors.border}
                 />
               </View>
-            </View>
+            </SettingsCard>
 
-            {/* Scripture display */}
-            <View
-              style={[
-                styles.sectionCard,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <SectionHeading
+            {/* Scripture Display */}
+            <SettingsCard colors={colors}>
+              <SectionTitle
                 title="Scripture Display"
-                description="Choose which text and explanations appear in the reader."
+                subtitle="Select the scripture content and translations to display."
                 colors={colors}
               />
 
-              <View style={styles.settingsList}>
-                {scriptureOptions.map((item, index) => (
-                  <PreferenceSwitchRow
-                    key={item.key}
-                    label={item.label}
-                    description={item.description}
-                    value={item.value}
-                    onChange={item.onChange}
-                    colors={colors}
-                    isDark={isDark}
-                    last={index === scriptureOptions.length - 1}
-                  />
-                ))}
-              </View>
-            </View>
+              {scriptureOptions.map((item, index) => (
+                <SettingRow
+                  key={item.label}
+                  {...item}
+                  colors={colors}
+                  last={index === scriptureOptions.length - 1}
+                />
+              ))}
+            </SettingsCard>
 
             {/* Transliteration */}
-            <View
-              style={[
-                styles.sectionCard,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <SectionHeading
+            <SettingsCard colors={colors}>
+              <SectionTitle
                 title="Transliteration"
-                description="Display pronunciation guides alongside original Gurbani."
+                subtitle="Choose pronunciation guides to accompany the original text."
                 colors={colors}
               />
 
-              <View style={styles.settingsList}>
-                {transliterationOptions.map((item, index) => (
-                  <PreferenceSwitchRow
-                    key={item.key}
-                    label={item.label}
-                    description={item.description}
-                    value={item.value}
-                    onChange={item.onChange}
-                    colors={colors}
-                    isDark={isDark}
-                    last={index === transliterationOptions.length - 1}
-                  />
-                ))}
-              </View>
-
-              <View
-                style={[
-                  styles.infoNote,
-                  { backgroundColor: colors.surfaceHover },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.infoNoteText,
-                    { color: colors.textSecondary },
-                  ]}
-                >
-                  Gurmukhi is the original scripture. Punjabi Teeka is a
-                  separate explanation, not a transliteration.
-                </Text>
-              </View>
-
-              <View style={styles.transliterationSizes}>
-                <TransliterationFontSizeControl
-                  label="English (Roman)"
-                  value={punjlishFontSizeId}
-                  onChange={setPunjlishFontSize}
+              {transliterationOptions.map((item, index) => (
+                <SettingRow
+                  key={item.label}
+                  {...item}
                   colors={colors}
+                  last={index === transliterationOptions.length - 1}
                 />
-
-                <TransliterationFontSizeControl
-                  label="Hindi (Devanagari)"
-                  value={hindiTransliterationFontSizeId}
-                  onChange={setHindiTransliterationFontSize}
-                  colors={colors}
-                />
-              </View>
-            </View>
+              ))}
+            </SettingsCard>
           </ScrollView>
 
           {/* Footer */}
@@ -504,20 +444,17 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
             ]}
           >
             <Pressable
-              accessibilityRole="button"
               onPress={onClose}
+              accessibilityRole="button"
               style={({ pressed }) => [
-                styles.applyButton,
+                styles.doneButton,
                 {
-                  backgroundColor: colors.primary,
+                  backgroundColor: colors.accent,
                   opacity: pressed ? 0.85 : 1,
                 },
               ]}
             >
-              <Text style={[styles.applyText, { color: colors.onPrimary }]}>
-                Done
-              </Text>
-              <IconClose size={16} color={colors.onPrimary} />
+              <Text style={styles.doneText}>Done</Text>
             </Pressable>
           </View>
         </View>
@@ -537,9 +474,9 @@ const styles = StyleSheet.create({
   },
 
   sheet: {
-    maxHeight: '91%',
-    borderTopLeftRadius: RADII.xl,
-    borderTopRightRadius: RADII.xl,
+    maxHeight: '90%',
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
     borderWidth: 1,
     overflow: 'hidden',
   },
@@ -547,14 +484,14 @@ const styles = StyleSheet.create({
   handle: {
     width: 38,
     height: 4,
-    borderRadius: RADII.full,
+    borderRadius: 10,
     alignSelf: 'center',
-    marginTop: 9,
-    marginBottom: 4,
+    marginTop: 10,
+    marginBottom: 5,
   },
 
   header: {
-    minHeight: 72,
+    minHeight: 68,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -566,14 +503,14 @@ const styles = StyleSheet.create({
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.md,
+    gap: 12,
     flex: 1,
   },
 
   headerIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: RADII.md,
+    width: 40,
+    height: 40,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -596,27 +533,27 @@ const styles = StyleSheet.create({
   closeButton: {
     width: 36,
     height: 36,
-    borderRadius: RADII.full,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: SPACING.sm,
   },
 
   body: {
     padding: SPACING.md,
-    paddingBottom: SPACING.xl,
-    gap: SPACING.md,
+    paddingBottom: SPACING.lg,
+    gap: 12,
   },
 
-  sectionCard: {
+  card: {
     borderWidth: 1,
-    borderRadius: RADII.lg,
+    borderRadius: 17,
     padding: SPACING.md,
-    gap: SPACING.md,
+    gap: 15,
   },
 
   sectionHeading: {
     gap: 4,
+    marginBottom: 2,
   },
 
   sectionTitle: {
@@ -624,61 +561,54 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 
-  sectionDescription: {
+  sectionSubtitle: {
     fontFamily: FONTS.uiRegular,
     fontSize: 11,
     lineHeight: 16,
   },
 
-  block: {
-    gap: SPACING.sm,
-  },
-
   fieldLabel: {
     fontFamily: FONTS.uiSemiBold,
-    fontSize: 13,
+    fontSize: 12,
   },
 
   fontSizeRow: {
     flexDirection: 'row',
-    gap: 6,
+    gap: 9,
   },
 
-  fontSizeButton: {
+  fontButton: {
     flex: 1,
-    minHeight: 38,
-    paddingHorizontal: 4,
-    paddingVertical: 8,
+    height: 39,
+    borderWidth: 1,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: RADII.md,
   },
 
-  fontSizeButtonText: {
+  fontButtonText: {
     fontFamily: FONTS.uiSemiBold,
-    fontSize: 10,
+    fontSize: 12,
   },
 
-  previewCard: {
+  preview: {
     borderWidth: 1,
-    borderRadius: RADII.md,
-    padding: SPACING.md,
+    borderRadius: 12,
+    padding: 13,
+    gap: 12,
     alignItems: 'center',
-    gap: SPACING.sm,
   },
 
-  previewTopRow: {
+  previewHeader: {
     width: '100%',
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
   },
 
-  previewLabel: {
+  previewCaption: {
     fontFamily: FONTS.uiBold,
     fontSize: 9,
-    letterSpacing: 0.8,
+    letterSpacing: 1,
   },
 
   previewSize: {
@@ -692,47 +622,43 @@ const styles = StyleSheet.create({
   },
 
   themeRow: {
-    minHeight: 66,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderWidth: 1,
-    borderRadius: RADII.md,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm,
+    gap: 11,
+    paddingTop: 13,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
 
   themeIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: RADII.md,
+    width: 37,
+    height: 37,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  themeCopy: {
+  themeText: {
     flex: 1,
     gap: 3,
   },
 
   settingRow: {
-    minHeight: 68,
+    minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: SPACING.md,
-    gap: SPACING.md,
+    gap: 10,
+    paddingVertical: 10,
   },
 
-  settingCopy: {
+  settingText: {
     flex: 1,
     gap: 4,
   },
 
-  settingTitle: {
+  settingLabel: {
     fontFamily: FONTS.uiSemiBold,
     fontSize: 12,
-    lineHeight: 18,
   },
 
   settingDescription: {
@@ -741,24 +667,20 @@ const styles = StyleSheet.create({
     lineHeight: 15,
   },
 
-  settingsList: {
-    gap: 0,
-  },
-
   infoNote: {
-    padding: SPACING.md,
-    borderRadius: RADII.md,
+    padding: 12,
+    borderRadius: 10,
   },
 
-  infoNoteText: {
+  infoText: {
     fontFamily: FONTS.uiRegular,
     fontSize: 10,
     lineHeight: 16,
   },
 
   transliterationSizes: {
-    gap: SPACING.md,
-    marginTop: SPACING.xs,
+    gap: 15,
+    marginTop: 3,
   },
 
   footer: {
@@ -768,19 +690,17 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
 
-  applyButton: {
-    minHeight: 46,
-    borderRadius: RADII.md,
-    paddingHorizontal: SPACING.lg,
-    flexDirection: 'row',
+  doneButton: {
+    height: 47,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: SPACING.sm,
   },
 
-  applyText: {
+  doneText: {
+    color: '#FFFFFF',
     fontFamily: FONTS.uiSemiBold,
-    fontSize: 13,
+    fontSize: 14,
   },
 });
 

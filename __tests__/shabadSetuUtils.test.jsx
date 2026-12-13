@@ -243,14 +243,16 @@ describe('ShabadSetu Audio & Scripture Helpers', () => {
     expect(formatAudioTime(5000)).toBe('1:23:20');
   });
 
-  test('online request failures give a clear no-internet message', () => {
+  test('online request failures give friendly user-facing messages without exposing HTTP codes', () => {
     expect(getOnlineErrorMessage(new TypeError('Network request failed'))).toBe(
-      'No internet connection.',
+      'You’re offline. Check your internet connection and try again.',
     );
     expect(getOnlineErrorMessage(new Error('Request timed out'))).toBe(
-      'Request timed out. Please try again.',
+      'This is taking longer than expected. Please try again.',
     );
-    expect(getOnlineErrorMessage(new Error('HTTP 503'))).toBe('HTTP 503');
+    expect(getOnlineErrorMessage(new Error('HTTP 503'))).toBe(
+      'We couldn’t load this content. Please try again.',
+    );
   });
 
   test('AUDIO_CATALOG_FALLBACK preserves all 9 available tracks with URLs', () => {
@@ -570,60 +572,84 @@ describe('ShabadSetu Audio & Scripture Helpers', () => {
     expect(parsed.verses[0].teeka).toContain('ਰਾਗ ਸੋਰਠਿ');
 
     const today = getAmritsarDateParts();
-    const todayPayload = {
-      ...samplePayload,
+    const prevFetch = global.fetch;
+    const baniDbTodayPayload = {
+      isLatest: true,
       date: {
-        ...samplePayload.date,
         gregorian: {
-          day: 'Wednesday',
-          month: 'December',
-          monthno: today.month,
+          month: today.month,
           date: today.day,
           year: today.year,
         },
       },
-      hukamnamainfo: {
-        ...samplePayload.hukamnamainfo,
-        pageno: 696,
-        raag: { english: 'Raag Jaithsree', unicode: 'ਰਾਗੁ ਜੈਤਸਰੀ' },
-      },
+      shabadIds: [2405],
+      shabads: [
+        {
+          shabadInfo: {
+            shabadId: 2405,
+            pageNo: 634,
+            source: { sourceId: 'G', english: 'Sri Guru Granth Sahib Ji' },
+            raag: { english: 'Raag Sorath', unicode: 'ਰਾਗੁ ਸੋਰਠਿ' },
+            writer: { english: 'Guru Tegh Bahaadur Ji' },
+          },
+          verses: [
+            {
+              verseId: 27487,
+              shabadId: 2405,
+              verse: { unicode: 'ਸੋਰਠਿ ਮਹਲਾ ੯ ॥' },
+              larivaar: { unicode: 'ਸੋਰਠਿਮਹਲਾ੯॥' },
+              translation: { en: { bdb: "Sorat'h, Ninth Mehl:" } },
+              transliteration: { english: 'soraTh mahalaa nauvaa ||' },
+              pageNo: 634,
+              lineNo: 1,
+            },
+          ],
+        },
+      ],
     };
 
-    const prevFetch = global.fetch;
-    global.fetch = jest
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => samplePayload,
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => todayPayload,
-      });
-
-    const fetched = await fetchTodayHukamnama();
-    expect(fetched.ang).toBe(696);
-    expect(fetched.raag).toBe('Raag Jaithsree');
-    expect(fetched.sourceApi).toBe('GurbaniNow API');
-    expect(global.fetch).toHaveBeenCalledTimes(2);
-    expect(global.fetch.mock.calls[0][0]).toContain(
-      `${HUKAMNAMA_ENDPOINTS.gurbaniNowToday}?_=`,
-    );
-    expect(global.fetch.mock.calls[0][1].headers).toMatchObject({
-      'Cache-Control': 'no-cache',
-      Pragma: 'no-cache',
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => baniDbTodayPayload,
     });
-    expect(global.fetch.mock.calls[1][0]).toContain(
-      `${HUKAMNAMA_ENDPOINTS.gurbaniNowByDate}/${today.year}/${today.month}/${today.day}?_=`,
-    );
-    expect(global.fetch.mock.calls[1][1]).toEqual(
+
+    const fetchedToday = await fetchTodayHukamnama();
+    expect(fetchedToday.ang).toBe(634);
+    expect(fetchedToday.raag).toBe('Raag Sorath');
+    expect(fetchedToday.sourceApi).toBe('BaniDB API');
+    expect(fetchedToday.isLatestPublishedDate).toBe(true);
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining(
+        `${HUKAMNAMA_ENDPOINTS.baniDbByDate}/${today.year}/${today.month}/${today.day}?_=`,
+      ),
       expect.objectContaining({ method: 'GET' }),
     );
 
     global.fetch = jest
       .fn()
       .mockRejectedValue(new Error('Network request failed'));
-    await expect(fetchTodayHukamnama()).rejects.toThrow();
+    await expect(fetchTodayHukamnama()).rejects.toThrow(
+      'You’re offline. Check your internet connection and try again.',
+    );
+
+    // Falls back to GurbaniNow /today when earlier endpoints return HTTP 500
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 500 })
+      .mockResolvedValueOnce({ ok: false, status: 500 })
+      .mockResolvedValueOnce({ ok: false, status: 500 })
+      .mockResolvedValueOnce({ ok: true, json: async () => samplePayload });
+
+    const fallbackLatest = await fetchTodayHukamnama();
+    expect(fallbackLatest.ang).toBe(632);
+    expect(fallbackLatest.sourceApi).toBe('GurbaniNow API');
+    expect(fallbackLatest.isLatestPublishedDate).toBe(false);
+
+    // Never exposes raw HTTP status codes when all endpoints fail
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 500 });
+    await expect(fetchTodayHukamnama()).rejects.toThrow(
+      'We couldn’t load this content. Please try again.',
+    );
 
     global.fetch = prevFetch;
   });

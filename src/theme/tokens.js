@@ -144,107 +144,110 @@ export const LIGHT_COLORS = {
 // DARK THEME
 // Existing dark-mode colours preserved.
 // ======================================================
+
 export const DARK_COLORS = {
-  // Primary brand — Sky Blue & Electric Cyan
-  primary: '#0099CC',           // Deepened slightly so white (#FFFFFF) text & icons pop cleanly
+  // Primary brand — Refined Amritvela Blue
+  primary: '#568DE8',
   heading: '#F8FAFC',
-  primaryHover: '#00D2FF',      // Bright Electric Cyan for hover/focus
-  primaryLight: '#1C3F70',      // Frosted Navy for soft primary containers
+  primaryHover: '#477FD8',
+  primaryLight: '#193B68',
   onPrimary: '#FFFFFF',
 
   // Gurbani typography
-  scripture: '#F8FAFC',         // Crisp off-white for high readability during long reading
-  teeka: '#CBD5E1',             // Light Slate so translations stay readable on lighter surfaces
-  selectedBg: '#264F8A',        // Mist Blue for highlighted verses/lines
+  scripture: '#F8FAFC',
+  teeka: '#C4D2E5',
+  selectedBg: '#1B3F70',
 
-  // Accent colours
-  accent: '#00D2FF',
-  accentHover: '#4199E2',
-  accentSoft: 'rgba(0, 210, 255, 0.14)',
-  accentBorder: 'rgba(0, 210, 255, 0.30)',
+  // Accent colours — Consistent Blue
+  accent: '#568DE8',
+  accentHover: '#477FD8',
+  accentSoft: 'rgba(86, 141, 232, 0.13)',
+  accentBorder: 'rgba(86, 141, 232, 0.28)',
 
-  // Gold highlights (Preserved from your original theme)
+  // Gold highlights — Spiritual identity
   accentGold: '#D6B364',
-  accentGoldSoft: 'rgba(214, 179, 100, 0.14)',
+  accentGoldSoft: 'rgba(214, 179, 100, 0.12)',
 
-  // Main backgrounds & Alternating Surfaces
-  background: '#03132a',        // Base Deep Navy canvas
-  surface: '#0A2142',           // Dark Surface (Level 1 — main cards & containers)
-  surface_2: '#1C3F70',         // Light Surface (Level 2 — alternating rows, nested cards, airy look)
-  surfaceLight: '#264F8A',      // Extra-Light Surface (Level 3 — Mist Blue for active pills/banners)
-  surfaceElevated: '#1C3F70',   // Elevated modals & popups
-  surfaceHover: '#264F8A',
-  surfaceActive: '#264F8A',
+  // Main backgrounds & surfaces
+  background: '#06162E',
+  surface: '#0B2343',
+  surface_2: '#102B50',
+  surfaceLight: '#16365F',
+  surfaceElevated: '#122D52',
+  surfaceHover: '#17375F',
+  surfaceActive: '#1B3F70',
 
-  // Icon Containers (New variables for your #FFFFFF icons)
-  iconBg: '#1C3F70',            // Standard neutral badge behind white icons
-  iconBgElevated: '#264F8A',    // Badge behind white icons when sitting on light surfaces
-  iconBgPrimary: '#0099CC',     // Vibrant badge for primary/featured white icons
-  iconBgSoft: 'rgba(255, 255, 255, 0.12)', // Translucent glass option
-  iconBorder: '#3260A1',        // Crisp 1px rim for icon badges
+  // Icon containers
+  iconBg: '#17365F',
+  iconBgElevated: '#1D416F',
+  iconBgPrimary: '#24518A',
+  iconBgSoft: 'rgba(86, 141, 232, 0.12)',
+  iconBorder: '#294C78',
 
   // Borders
-  border: '#1E4273',            // Border for Dark Surface (#0A2142)
-  border_2: '#3260A1',          // Crisp border visible on Light Surfaces (#1C3F70 / #264F8A)
-  borderSubtle: '#16335B',
+  border: '#1D3B60',
+  border_2: '#294C78',
+  border_3:'#16335B',
+  borderSubtle: '#142E4E',
 
-  // Typography colours
+  // Typography
   text: '#F8FAFC',
-  textSecondary: '#CBD5E1',     // Brightened slightly to read cleanly over #1C3F70
-  muted: '#94A3B8',
-  onDarkSubtext: '#CBD5E1',
+  textSecondary: '#B9C9DD',
+  muted: '#8299B7',
+  onDarkSubtext: '#C4D2E5',
 
   // Status colours
-  success: '#10B981',
-  warning: '#F59E0B',           // Added missing warning token
-  error: '#EF4444',
-  errorSoft: 'rgba(239, 68, 68, 0.14)',
+  success: '#34C69A',
+  warning: '#E6B85C',
+  error: '#F07171',
+  errorSoft: 'rgba(240, 113, 113, 0.12)',
 
   // Hero section
-  heroStart: '#03132a',
-  heroMid: '#0A2142',
-  heroEnd: '#03132a',
+  heroStart: '#06162E',
+  heroMid: '#0B2343',
+  heroEnd: '#06162E',
 
   // Header and player
-  headerCardBg: '#0A2142',
-  miniPlayerBg: '#1C3F70',      // Lighter surface so the mini-player stands out from page cards
-  liveBannerBg: '#1C3F70',
+  headerCardBg: '#0B2343',
+  miniPlayerBg: '#14345D',
+  liveBannerBg: '#102B50',
 
-  // Feature cards (Alternating dark & light surfaces)
-  cardGurbaniBg: '#0A2142',     // Dark Surface
-  cardNitnemBg: '#1C3F70',      // Light Surface (Frosted Navy)
-  cardGutkaBg: '#0A2142',       // Dark Surface
-  cardAudioBg: '#1C3F70',       // Light Surface (Frosted Navy)
+  // Feature cards
+  cardGurbaniBg: '#0B2343',
+  cardNitnemBg: '#102B50',
+  cardGutkaBg: '#0D2749',
+  cardAudioBg: '#102B50',
 
   // Feature card variants
-  cardNitnemLight: '#264F8A',   // Mist Blue
-  cardGutkaLight: '#1C3F70',
-  cardAudioLight: '#264F8A',
+  cardNitnemLight: '#17365F',
+  cardGutkaLight: '#102B50',
+  cardAudioLight: '#193B68',
 
   // Feature card typography & icons
   cardText: '#F8FAFC',
-  cardSubtext: '#CBD5E1',
-  cardIcon: '#FFFFFF',          // Pure white icons as requested
+  cardSubtext: '#B9C9DD',
+  cardIcon: '#FFFFFF',
 
-  // Lists (Alternating row support)
-  listItemBackground: '#0A2142',
-  listItemBackgroundAlt: '#1C3F70', // New variable for alternating list rows
-  listItemBorder: '#1E4273',
+  // Lists
+  listItemBackground: '#0B2343',
+  listItemBackgroundAlt: '#102B50',
+  listItemBorder: '#1D3B60',
 
   // Search & Inputs
-  searchInputBackground: '#1C3F70', // Light surface so inputs stand out inside #0A2142 cards
-  searchInputBorder: '#3260A1',     // New border variable for inputs
+  searchInputBackground: '#102B50',
+  searchInputBorder: '#294C78',
 
   // Bottom navigation
   tabBarBackground: '#0A2142',
-  tabActive: '#00D2FF',         // Cyan highlight for active tab
-  tabInactive: '#94A3B8',
+  tabActive: '#568DE8',
+  tabInactive: '#8299B7',
 
   // Overlays
-  modalBackdrop: 'rgba(3, 19, 42, 0.78)',
-  dialogBackdrop: 'rgba(3, 19, 42, 0.82)',
-  menuBackdrop: 'rgba(3, 19, 42, 0.75)',
+  modalBackdrop: 'rgba(3, 14, 31, 0.82)',
+  dialogBackdrop: 'rgba(3, 14, 31, 0.86)',
+  menuBackdrop: 'rgba(3, 14, 31, 0.80)',
 };
+
 // ======================================================
 // AMRITVELA THEME
 // ======================================================

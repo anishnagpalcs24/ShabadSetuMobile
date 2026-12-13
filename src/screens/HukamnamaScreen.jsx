@@ -12,6 +12,7 @@ import { useUserPreferences } from '../context/UserPreferencesContext';
 import { useReader } from '../context/ReaderContext';
 import { fetchTodayHukamnama } from '../services/hukamnamaApi';
 import { formatGurmukhiLine } from '../utils/gurbani';
+import { getOnlineErrorMessage } from '../utils/onlineError';
 import { ReaderSettingsSheet } from '../components/ReaderSettingsSheet';
 import { VerseLibrarySheet } from '../components/VerseLibrarySheet';
 import { ErrorState, LoadingState } from '../components/StateViews';
@@ -72,10 +73,7 @@ export const HukamnamaScreen = ({ navigation, route }) => {
       const fresh = await fetchTodayHukamnama();
       setHukamnama(fresh);
     } catch (err) {
-      setError(
-        err?.message ||
-          'Unable to fetch today’s Hukamnama. Internet connection required.',
-      );
+      setError(getOnlineErrorMessage(err));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -83,12 +81,10 @@ export const HukamnamaScreen = ({ navigation, route }) => {
   }, []);
 
   useEffect(() => {
-    loadHukamnama(false);
-    const unsubscribe = navigation.addListener?.('focus', () =>
-      loadHukamnama(false),
-    );
-    return () => unsubscribe?.();
-  }, [navigation, loadHukamnama]);
+    if (!prefetched) {
+      loadHukamnama(false);
+    }
+  }, [prefetched, loadHukamnama]);
 
   const handleOpenAngInReader = () => {
     if (!hukamnama?.ang) return;
@@ -297,6 +293,26 @@ export const HukamnamaScreen = ({ navigation, route }) => {
           </View>
         )}
 
+        {hukamnama?.isLatestPublishedDate === false &&
+          Boolean(hukamnama?.date?.gregorianLabel) && (
+            <View
+              style={[
+                styles.inlineErrorBanner,
+                {
+                  backgroundColor: colors.surfaceHover,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Text
+                style={[styles.inlineErrorText, { color: colors.textSecondary }]}
+              >
+                Showing latest published Hukamnama (
+                {hukamnama.date.gregorianLabel}).
+              </Text>
+            </View>
+          )}
+
         {/* Metadata Header Card */}
         <View
           style={[
@@ -448,8 +464,7 @@ export const HukamnamaScreen = ({ navigation, route }) => {
         </View>
 
         <Text style={[styles.footerNote, { color: colors.muted }]}>
-          Long-press any line to bookmark or add a personal note ·{' '}
-          {hukamnama?.sourceApi || 'Online API'}
+          Long-press any line to bookmark or add a personal note
         </Text>
       </ScrollView>
 

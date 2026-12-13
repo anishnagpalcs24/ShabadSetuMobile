@@ -1,10 +1,44 @@
 import { normalizeVerse } from '../utils/gurbani';
-import { getOnlineErrorMessage } from '../utils/onlineError';
+import {
+  classifyOnlineError,
+  getOnlineErrorMessage,
+  logTechnicalError,
+} from '../utils/onlineError';
 
 export const HUKAMNAMA_ENDPOINTS = {
+  baniDbToday: 'https://api.banidb.com/v2/hukamnamas/today',
+  baniDbByDate: 'https://api.banidb.com/v2/hukamnamas',
   gurbaniNowToday: 'https://api.gurbaninow.com/v2/hukamnama/today',
   gurbaniNowByDate: 'https://api.gurbaninow.com/v2/hukamnama',
 };
+
+const PRIMARY_TIMEOUT_MS = 20000;
+const FALLBACK_TIMEOUT_MS = 12000;
+
+const WEEKDAYS_EN = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+const MONTHS_EN = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 export const getAmritsarDateParts = (now = new Date()) => {
   const amritsarDate = new Date(now.getTime() + 330 * 60 * 1000);
@@ -15,18 +49,46 @@ export const getAmritsarDateParts = (now = new Date()) => {
   };
 };
 
+const extractGregorianParts = payload => {
+  const greg = payload?.date?.gregorian || {};
+  const year = Number(greg.year);
+  const month = Number(greg.monthno ?? greg.month);
+  const day = Number(greg.date ?? greg.dayno);
+  return { year, month, day };
+};
+
 const isPayloadForDate = (payload, expectedDate) => {
-  const actualDate = payload?.date?.gregorian || {};
+  const actual = extractGregorianParts(payload);
   return (
-    Number(actualDate.year) === expectedDate.year &&
-    Number(actualDate.monthno) === expectedDate.month &&
-    Number(actualDate.date) === expectedDate.day
+    actual.year === expectedDate.year &&
+    actual.month === expectedDate.month &&
+    actual.day === expectedDate.day
   );
 };
 
+const isBaniDbPayload = rawPayload =>
+  Boolean(
+    rawPayload &&
+      Array.isArray(rawPayload.shabads) &&
+      rawPayload.shabads.some(
+        shabad => Array.isArray(shabad?.verses) && shabad.verses.length > 0,
+      ),
+  );
+
+const isGurbaniNowPayload = rawPayload =>
+  Boolean(
+    rawPayload &&
+      !rawPayload.error &&
+      Array.isArray(rawPayload.hukamnama) &&
+      rawPayload.hukamnama.length > 0,
+  );
+
+const isValidRawHukamnama = rawPayload =>
+  isBaniDbPayload(rawPayload) || isGurbaniNowPayload(rawPayload);
+
 const withCacheBuster = url => `${url}?_=${Date.now()}`;
 
-const fetchJsonWithTimeout = async (url, timeoutMs = 9000) => {
+const fetchJsonWithTimeout = async (url, timeoutMs = PRIMARY_TIMEOUT_MS) => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -40,7 +102,9 @@ const fetchJsonWithTimeout = async (url, timeoutMs = 9000) => {
       signal: controller.signal,
     });
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      const err = new Error(`HTTP ${response.status}`);
+      err.status = response.status;
+      throw err;
     }
     return await response.json();
   } finally {
@@ -53,12 +117,27 @@ const formatDateBlock = dateObj => {
   const nanaEn = dateObj?.nanakshahi?.english || {};
   const nanaPa = dateObj?.nanakshahi?.punjabi || {};
 
+  let weekdayName = typeof greg.day === 'string' ? greg.day : '';
+  let monthName =
+    typeof greg.month === 'string' && !/^\d+$/.test(greg.month)
+      ? greg.month
+      : '';
+  const dayNum = Number(greg.date);
+  const yearNum = Number(greg.year);
+  const monthNum = Number(greg.monthno ?? greg.month);
+
+  if (!monthName && monthNum >= 1 && monthNum <= 12) {
+    monthName = MONTHS_EN[monthNum - 1];
+  }
+  if (!weekdayName && yearNum > 0 && monthNum >= 1 && dayNum >= 1) {
+    const utcDate = new Date(Date.UTC(yearNum, monthNum - 1, dayNum));
+    weekdayName = WEEKDAYS_EN[utcDate.getUTCDay()] || '';
+  }
+
   const gregorianParts = [
-    greg.day,
-    greg.month && greg.date
-      ? `${greg.month} ${greg.date}`
-      : greg.month || greg.date,
-    greg.year,
+    weekdayName,
+    monthName && dayNum ? `${monthName} ${dayNum}` : monthName || dayNum || '',
+    yearNum || '',
   ].filter(Boolean);
 
   const nanakshahiEnParts = [
@@ -81,27 +160,51 @@ const formatDateBlock = dateObj => {
   };
 };
 
-export const normalizeHukamnamaPayload = (
-  rawPayload,
-  sourceApi = 'GurbaniNow',
-) => {
-  if (
-    !rawPayload ||
-    rawPayload.error ||
-    !Array.isArray(rawPayload.hukamnama) ||
-    rawPayload.hukamnama.length === 0
-  ) {
+export const normalizeHukamnamaPayload = (rawPayload, sourceApi) => {
+  if (!isValidRawHukamnama(rawPayload)) {
     throw new Error('Daily Hukamnama payload is unavailable.');
   }
 
-  const info = rawPayload.hukamnamainfo || {};
-  const sourceObj = info.source || {};
-  const writerObj = info.writer || {};
-  const raagObj = info.raag || {};
-  const parsedAng = parseInt(info.pageno, 10);
+  const fromBaniDb = isBaniDbPayload(rawPayload);
+  const resolvedSourceApi =
+    sourceApi || (fromBaniDb ? 'BaniDB API' : 'GurbaniNow API');
+
+  let rawItems = [];
+  let info = {};
+  let sourceObj = {};
+  let writerObj = {};
+  let raagObj = {};
+  let parsedAng = NaN;
+  let shabadId = '';
+
+  if (fromBaniDb) {
+    const firstShabad = rawPayload.shabads[0] || {};
+    info = firstShabad.shabadInfo || {};
+    sourceObj = info.source || {};
+    writerObj = info.writer || {};
+    raagObj = info.raag || {};
+    parsedAng = parseInt(info.pageNo ?? sourceObj.pageNo, 10);
+    shabadId = String(
+      info.shabadId ?? rawPayload.shabadIds?.[0] ?? '',
+    );
+    rawItems = rawPayload.shabads.flatMap(shabad =>
+      Array.isArray(shabad?.verses) ? shabad.verses : [],
+    );
+  } else {
+    info = rawPayload.hukamnamainfo || {};
+    sourceObj = info.source || {};
+    writerObj = info.writer || {};
+    raagObj = info.raag || {};
+    parsedAng = parseInt(info.pageno, 10);
+    shabadId = Array.isArray(info.shabadid)
+      ? info.shabadid[0] || ''
+      : info.shabadid || '';
+    rawItems = rawPayload.hukamnama;
+  }
+
   const ang = !Number.isNaN(parsedAng) && parsedAng > 0 ? parsedAng : null;
 
-  const verses = rawPayload.hukamnama
+  const verses = rawItems
     .map((item, idx) => {
       const normalized = normalizeVerse(item);
       return {
@@ -136,11 +239,9 @@ export const normalizeHukamnamaPayload = (
     writer: writerObj.english || writerObj.unicode || '',
     writerUnicode: writerObj.unicode || '',
     sourceName: sourceObj.english || 'Sri Guru Granth Sahib Ji',
-    shabadId: Array.isArray(info.shabadid)
-      ? info.shabadid[0] || ''
-      : info.shabadid || '',
+    shabadId,
     lineCount: verses.length,
-    sourceApi,
+    sourceApi: resolvedSourceApi,
     verses,
     previewVerse: previewCandidate
       ? {
@@ -152,43 +253,92 @@ export const normalizeHukamnamaPayload = (
 };
 
 /**
- * Fetches today's Sri Harmandir Sahib Daily Hukamnama online only.
- * The mobile workspace has no implemented backend Hukamnama route, so it
- * uses the verified GurbaniNow endpoint directly.
+ * Fetches Sri Harmandir Sahib Daily Hukamnama online only for the current Amritsar date.
+ * Prefers BaniDB (current-date /v2/hukamnamas/:year/:month/:day then /today), and
+ * falls back cleanly to GurbaniNow if BaniDB is unavailable.
  */
 export const fetchTodayHukamnama = async () => {
   try {
     const expectedDate = getAmritsarDateParts();
-    let gurbaniNowJson = await fetchJsonWithTimeout(
-      withCacheBuster(HUKAMNAMA_ENDPOINTS.gurbaniNowToday),
-    );
+    const { year, month, day } = expectedDate;
 
-    if (!isPayloadForDate(gurbaniNowJson, expectedDate)) {
-      const datedEndpoint = [
-        HUKAMNAMA_ENDPOINTS.gurbaniNowByDate,
-        expectedDate.year,
-        expectedDate.month,
-        expectedDate.day,
-      ].join('/');
-      gurbaniNowJson = await fetchJsonWithTimeout(
-        withCacheBuster(datedEndpoint),
-      );
+    const candidateUrls = [
+      {
+        url: `${HUKAMNAMA_ENDPOINTS.baniDbByDate}/${year}/${month}/${day}`,
+        sourceApi: 'BaniDB API',
+        timeoutMs: PRIMARY_TIMEOUT_MS,
+      },
+      {
+        url: HUKAMNAMA_ENDPOINTS.baniDbToday,
+        sourceApi: 'BaniDB API',
+        timeoutMs: FALLBACK_TIMEOUT_MS,
+      },
+      {
+        url: `${HUKAMNAMA_ENDPOINTS.gurbaniNowByDate}/${year}/${month}/${day}`,
+        sourceApi: 'GurbaniNow API',
+        timeoutMs: FALLBACK_TIMEOUT_MS,
+      },
+      {
+        url: HUKAMNAMA_ENDPOINTS.gurbaniNowToday,
+        sourceApi: 'GurbaniNow API',
+        timeoutMs: PRIMARY_TIMEOUT_MS,
+      },
+    ];
+
+    let bestPayload = null;
+    let bestSourceApi = 'BaniDB API';
+    let lastError = null;
+
+    for (let i = 0; i < candidateUrls.length; i += 1) {
+      const candidate = candidateUrls[i];
+      try {
+        const json = await fetchJsonWithTimeout(
+          withCacheBuster(candidate.url),
+          candidate.timeoutMs,
+        );
+        if (isValidRawHukamnama(json)) {
+          if (isPayloadForDate(json, expectedDate)) {
+            const normalized = normalizeHukamnamaPayload(
+              json,
+              candidate.sourceApi,
+            );
+            return {
+              ...normalized,
+              isLatestPublishedDate: true,
+            };
+          }
+          if (!bestPayload) {
+            bestPayload = json;
+            bestSourceApi = candidate.sourceApi;
+          }
+        }
+      } catch (err) {
+        lastError = err;
+        logTechnicalError(`hukamnamaApi:${candidate.sourceApi}`, err);
+        if (classifyOnlineError(err) === 'offline') {
+          throw err;
+        }
+      }
     }
 
-    if (!isPayloadForDate(gurbaniNowJson, expectedDate)) {
-      throw new Error(
-        'Today’s Hukamnama is not available from the source yet.',
-      );
+    if (bestPayload) {
+      const normalized = normalizeHukamnamaPayload(bestPayload, bestSourceApi);
+      return {
+        ...normalized,
+        isLatestPublishedDate: false,
+      };
     }
 
-    return normalizeHukamnamaPayload(gurbaniNowJson, 'GurbaniNow API');
+    if (lastError) {
+      throw lastError;
+    }
+
+    const emptyErr = new Error('Nothing is available right now.');
+    emptyErr.status = 404;
+    throw emptyErr;
   } catch (err) {
-    throw new Error(
-      getOnlineErrorMessage(
-        err,
-        'Unable to load today’s Hukamnama. Please retry.',
-      ),
-    );
+    logTechnicalError('hukamnamaApi:fetchTodayHukamnama', err);
+    throw new Error(getOnlineErrorMessage(err));
   }
 };
 
