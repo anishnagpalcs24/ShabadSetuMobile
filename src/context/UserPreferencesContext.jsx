@@ -8,7 +8,6 @@ import React, {
 } from 'react';
 import { AppState, useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import notifee, { EventType } from '@notifee/react-native';
 import {
   AMRITVELA_COLORS,
   LIGHT_COLORS,
@@ -22,7 +21,7 @@ const STORAGE_KEY = 'shabadsetu_guest_prefs';
 export const PREFERENCES_STORAGE_KEY = STORAGE_KEY;
 
 export const DEFAULT_PREFS = {
-  theme: 'light', // 'light' | 'dark' | 'system'
+  theme: 'dark', // 'light' | 'dark' | 'system'
   fontSize: 'medium',
   showGurbani: true,
   larivaar: false,
@@ -99,19 +98,6 @@ export const UserPreferencesProvider = ({ children }) => {
       return next;
     });
   }, []);
-
-  useEffect(
-    () =>
-      notifee.onForegroundEvent(({ type, detail }) => {
-        if (
-          (type === EventType.DELIVERED || type === EventType.PRESS) &&
-          detail.notification?.data?.activateAmritvela === 'true'
-        ) {
-          updatePreference('amritvelaMode', true);
-        }
-      }),
-    [updatePreference],
-  );
 
   const resolvedTheme =
     prefs.theme === 'system'

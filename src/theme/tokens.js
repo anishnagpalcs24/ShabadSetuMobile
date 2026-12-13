@@ -12,131 +12,132 @@ export const LIGHT_COLORS = {
   // ==========================================
   // PRIMARY BRAND — FOREST GREEN
   // ==========================================
-  primary: '#24483D',           // Deep Forest Green (strong contrast for white text & icons)
-  heading: '#182E26',
-  primaryHover: '#19352C',
-  primaryLight: '#E4EDE8',      // Soft Sage tint for subtle containers
+  primary: '#1E4639',           // Deep Forest Green (strong contrast for white text & icons)
+  heading: '#142C24',
+  primaryHover: '#16352B',
+  primaryLight: '#E5EFEA',      // Soft Sage tint for subtle containers
   onPrimary: '#FFFFFF',
 
   // ==========================================
   // GURBANI TYPOGRAPHY
   // ==========================================
-  scripture: '#1D3229',         // Deep Charcoal-Green for effortless scripture reading
-  teeka: '#58685E',             // Balanced Slate-Green for translations
-  selectedBg: '#E2ECE6',        // Soft Sage highlight for active verses
+  scripture: '#192E25',         // Deep Charcoal-Green for effortless scripture reading
+  teeka: '#4E6157',             // Balanced Slate-Green for translations
+  selectedBg: '#E4EFEA',        // Soft Sage highlight for active verses
 
   // ==========================================
   // ACCENT & GOLD HIGHLIGHTS
   // ==========================================
-  accent: '#B99150',            // Antique Gold
-  accentHover: '#9A773F',
-  accentSoft: 'rgba(185, 145, 80, 0.14)',
-  accentBorder: 'rgba(185, 145, 80, 0.30)',
+  accent: '#9E7330',            // Burnished Antique Bronze-Gold (high-contrast on ivory & white)
+  accentHover: '#845E23',
+  accentSoft: 'rgba(158, 115, 48, 0.12)',
+  accentBorder: 'rgba(158, 115, 48, 0.28)',
 
-  accentGold: '#B99150',
-  accentGoldSoft: 'rgba(185, 145, 80, 0.14)',
+  accentGold: '#D4AB60',        // Warm luminous gold for rich dark showcase surfaces
+  accentGoldSoft: 'rgba(212, 171, 96, 0.16)',
 
   // ==========================================
   // MAIN BACKGROUNDS & ALTERNATING SURFACES
   // ==========================================
-  background: '#F7F3EB',        // Base Warm Ivory canvas
-  surface: '#FFFFFF',           // Crisp Light Surface (Level 1 — main cards & containers)
-  surface_2: '#EFE9DD',         // Warm Parchment Surface (Level 2 — alternating rows & nested cards)
-  surfaceLight: '#E6DFD1',      // Deeper Sand Surface (Level 3 — active pills, hover, & tags)
-  surfaceElevated: '#FFFEFB',   // Elevated modals & popovers
-  surfaceHover: '#EFE9DD',
-  surfaceActive: '#E2ECE6',
+  background: '#F6F2E8',        // Warm Alabaster Ivory canvas
+  surface: '#FFFFFF',           // Crisp Pure Paper Surface (Level 1 — main cards & containers)
+  surface_2: '#EFE9DB',         // Warm Parchment Surface (Level 2 — alternating rows & nested cards)
+  surfaceLight: '#E5DDD0',      // Deeper Sand Surface (Level 3 — active pills, hover, & tags)
+  surfaceElevated: '#FFFEFA',   // Elevated modals & popovers
+  surfaceHover: '#F0EAE0',
+  surfaceActive: '#E4EFEA',
 
   // ==========================================
   // ICON CONTAINERS (Matching #FFFFFF icons)
   // ==========================================
-  iconBg: '#24483D',            // Forest Green badge so #FFFFFF icons pop cleanly
-  iconBgElevated: '#315B48',    // Medium Sage-Green badge for active/elevated white icons
-  iconBgPrimary: '#B99150',     // Antique Gold badge for featured white icons
-  iconBgSoft: 'rgba(36, 72, 61, 0.10)', // Translucent option (pair with dark icons if used)
-  iconBorder: '#19352C',        // Subtle dark rim for crisp badge definition
+  iconBg: '#1E4639',            // Forest Green badge so #FFFFFF icons pop cleanly
+  iconBgElevated: '#2A5948',    // Medium Sage-Green badge for active/elevated white icons
+  iconBgPrimary: '#9E7330',     // Antique Bronze-Gold badge for featured white icons
+  iconBgSoft: 'rgba(30, 70, 57, 0.08)', // Soft emerald tint for light icon badges
+  iconBorder: '#16352B',        // Subtle dark rim for crisp badge definition
 
   // ==========================================
   // BORDERS
   // ==========================================
-  border: '#E2DBD0',            // Border for White (#FFFFFF) cards
-  border_2: '#CFC5B4',          // Stronger border visible on Parchment (#EFE9DD) surfaces
-  borderSubtle: '#ECE6DA',
+  border: '#E4DDD0',            // Border for White (#FFFFFF) cards
+  border_2: '#D4C9B6',          // Stronger border visible on Parchment (#EFE9DB) surfaces
+  border_3: '#DFD6C5',          // Warm hairline border for sheets & elevated surfaces
+  borderSubtle: '#EFE9DE',
 
   // ==========================================
   // TYPOGRAPHY COLOURS
   // ==========================================
-  text: '#22332B',
-  textSecondary: '#58685E',
-  muted: '#828E86',
-  onDarkSubtext: 'rgba(247, 243, 235, 0.85)',
+  text: '#1C2E26',
+  textSecondary: '#4E6157',
+  muted: '#7B8A82',
+  onDarkSubtext: 'rgba(246, 242, 232, 0.88)',
 
   // ==========================================
   // STATUS COLOURS
   // ==========================================
-  success: '#2E7D52',
-  warning: '#C88A2B',           // Warm Amber warning token
+  success: '#26734B',
+  warning: '#C08224',           // Warm Amber warning token
   error: '#B94A42',
   errorSoft: 'rgba(185, 74, 66, 0.10)',
 
   // ==========================================
   // HERO SECTION — DEEP FOREST GREEN
   // ==========================================
-  heroStart: '#10251D',
-  heroMid: '#1B3A2E',
-  heroEnd: '#24483D',
+  heroStart: '#0E241C',
+  heroMid: '#183B2E',
+  heroEnd: '#1E4639',
 
   // ==========================================
   // HEADER AND PLAYER
   // ==========================================
-  headerCardBg: '#24483D',
-  miniPlayerBg: '#1B3A2E',      // Rich Forest Green so player controls stand out
+  headerCardBg: '#1E4639',
+  miniPlayerBg: '#183B2E',      // Rich Forest Green so player controls stand out
   liveBannerBg: '#FFFFFF',
 
   // ==========================================
   // FEATURE CARDS (Alternating Crisp White & Warm Parchment)
   // ==========================================
   cardGurbaniBg: '#FFFFFF',     // Level 1 Surface (Crisp White)
-  cardNitnemBg: '#EFE9DD',      // Level 2 Surface (Warm Parchment)
+  cardNitnemBg: '#EFE9DB',      // Level 2 Surface (Warm Parchment)
   cardGutkaBg: '#FFFFFF',       // Level 1 Surface (Crisp White)
-  cardAudioBg: '#EFE9DD',       // Level 2 Surface (Warm Parchment)
+  cardAudioBg: '#EFE9DB',       // Level 2 Surface (Warm Parchment)
 
   // Soft tinted card variants
   cardNitnemLight: '#F3EEE3',
-  cardGutkaLight: '#E4EDE8',
+  cardGutkaLight: '#E5EFEA',
   cardAudioLight: '#F0EAE5',
 
   // Feature card typography & icons
-  cardText: '#1D3229',
-  cardSubtext: '#58685E',
-  cardIcon: '#FFFFFF',          // Pure white icons inside iconBg (#24483D) badges
+  cardText: '#192E25',
+  cardSubtext: '#4E6157',
+  cardIcon: '#FFFFFF',          // Pure white icons inside iconBg (#1E4639) badges
 
   // ==========================================
   // LISTS (Alternating row support)
   // ==========================================
   listItemBackground: '#FFFFFF',
-  listItemBackgroundAlt: '#EFE9DD', // Alternating warm parchment rows
-  listItemBorder: '#E2DBD0',
+  listItemBackgroundAlt: '#EFE9DB', // Alternating warm parchment rows
+  listItemBorder: '#E4DDD0',
 
   // ==========================================
   // SEARCH & INPUTS
   // ==========================================
   searchInputBackground: '#FFFFFF',
-  searchInputBorder: '#CFC5B4',
+  searchInputBorder: '#D4C9B6',
 
   // ==========================================
   // BOTTOM NAVIGATION
   // ==========================================
   tabBarBackground: '#FFFFFF',
-  tabActive: '#24483D',
-  tabInactive: '#828E86',
+  tabActive: '#1E4639',
+  tabInactive: '#7B8A82',
 
   // ==========================================
   // OVERLAYS
   // ==========================================
-  modalBackdrop: 'rgba(16, 37, 29, 0.50)',
-  dialogBackdrop: 'rgba(16, 37, 29, 0.45)',
-  menuBackdrop: 'rgba(16, 37, 29, 0.22)',
+  modalBackdrop: 'rgba(16, 36, 29, 0.44)',
+  dialogBackdrop: 'rgba(16, 36, 29, 0.42)',
+  menuBackdrop: 'rgba(16, 36, 29, 0.24)',
 };
 
 

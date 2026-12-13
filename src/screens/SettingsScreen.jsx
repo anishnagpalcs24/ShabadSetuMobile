@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BlurView } from '@react-native-community/blur';
+import BlurOverlay from 'react-native-blur-overlay';
 
 import { useUserPreferences } from '../context/UserPreferencesContext';
 import { useAudioPlayer } from '../context/AudioPlayerContext';
@@ -20,8 +20,6 @@ import {
   IconArrowRight,
   IconBook,
   IconBookOpen,
-  IconBug,
-  IconClock,
   IconHeadphones,
   IconInfo,
   IconMoon,
@@ -91,12 +89,15 @@ const TRANSLITERATION_SIZE_OPTIONS =
 // SETTINGS SECTION
 // ======================================================
 
-const SettingsSection = ({ title, colors, children }) => (
+const SettingsSection = ({ title, colors, isDark, children }) => (
   <View style={styles.section}>
     <Text
       style={[
         styles.sectionTitle,
-        { color: colors.textSecondary },
+        {
+          color: isDark ? colors.textSecondary : colors.primary,
+          letterSpacing: isDark ? 0 : 0.4,
+        },
       ]}
     >
       {title}
@@ -105,6 +106,7 @@ const SettingsSection = ({ title, colors, children }) => (
     <View
       style={[
         styles.sectionCard,
+        !isDark && styles.lightCardElevation,
         {
           backgroundColor: colors.tabBarBackground,
           borderColor: colors.border,
@@ -126,6 +128,7 @@ const SettingRow = ({
   title,
   value,
   colors,
+  isDark,
   onPress,
   last = false,
 }) => (
@@ -136,16 +139,25 @@ const SettingRow = ({
       styles.settingRow,
       !last && {
         borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: colors.border,
+        borderBottomColor: isDark ? colors.border : colors.borderSubtle,
       },
-      { opacity: pressed ? 0.75 : 1 },
+      !isDark && pressed && { backgroundColor: colors.surfaceHover },
+      isDark && { opacity: pressed ? 0.75 : 1 },
     ]}
   >
-    <View style={styles.rowIcon}>
+    <View
+      style={[
+        styles.rowIcon,
+        !isDark && {
+          backgroundColor: colors.iconBgSoft,
+          borderRadius: 10,
+        },
+      ]}
+    >
       {Icon ? (
         <Icon
-          size={22}
-          color={colors.textSecondary}
+          size={isDark ? 22 : 19}
+          color={isDark ? colors.textSecondary : colors.primary}
         />
       ) : null}
     </View>
@@ -164,7 +176,8 @@ const SettingRow = ({
       <Text
         style={[
           styles.rowValue,
-          { color: colors.textSecondary },
+          { color: isDark ? colors.textSecondary : colors.accent },
+          !isDark && styles.lightRowValue,
         ]}
         numberOfLines={1}
       >
@@ -174,7 +187,7 @@ const SettingRow = ({
 
     <IconArrowRight
       size={19}
-      color={colors.textSecondary}
+      color={isDark ? colors.textSecondary : colors.muted}
     />
   </Pressable>
 );
@@ -202,33 +215,23 @@ const SelectionSheet = ({
     onRequestClose={onClose}
   >
     <View style={styles.modalRoot}>
-
       {/* ============================================ */}
-      {/* BLURRED BACKGROUND */}
+      {/* BLURRED BACKGROUND (Real frosted glass scrim) */}
       {/* ============================================ */}
-
-      <BlurView
-        pointerEvents="none"
-        style={StyleSheet.absoluteFillObject}
-        blurType={isDark ? 'dark' : 'light'}
-        blurAmount={22}
-        blurRadius={18}
-        downsampleFactor={5}
-        overlayColor={
-          isDark
-            ? 'rgba(3, 15, 34, 0.48)'
-            : 'rgba(30, 40, 35, 0.25)'
-        }
-        reducedTransparencyFallbackColor={
-          isDark ? '#03152E' : '#F7F3EB'
-        }
-      />
-
-      {/* Dismiss background */}
-
-      <Pressable
-        style={styles.dismissBackdrop}
+      <BlurOverlay
+        visible={visible}
+        blurMode="snapshot"
+        blurStyle={isDark ? 'dark' : 'light'}
+        blurRadius={16}
+        downsampling={2}
+        fadeDuration={150}
         onPress={onClose}
+        backdropAccessibilityLabel="Close selection sheet"
+        customStyles={{
+          backgroundColor: isDark
+            ? 'rgba(3, 14, 31, 0.56)'
+            : 'rgba(18, 36, 29, 0.24)',
+        }}
       />
 
       {/* ============================================ */}
@@ -238,22 +241,28 @@ const SelectionSheet = ({
       <View
         style={[
           styles.bottomSheet,
+          !isDark && styles.lightSheetShadow,
           {
-            backgroundColor: colors.tabBarBackground,
-            borderColor: colors.border_3,
+            backgroundColor: isDark ? colors.tabBarBackground : colors.surfaceElevated,
+            borderColor: isDark ? colors.border_3 : colors.border_3,
           },
         ]}
       >
         {/* Handle */}
 
-        <View style={styles.sheetHandle} />
+        <View
+          style={[
+            styles.sheetHandle,
+            { backgroundColor: isDark ? '#A8BBD7' : '#CEC5B6' },
+          ]}
+        />
 
         {/* Title */}
 
         <View
           style={[
             styles.sheetHeader,
-            { borderBottomColor: colors.border },
+            { borderBottomColor: isDark ? colors.border : colors.borderSubtle },
           ]}
         >
           <Text
@@ -286,12 +295,15 @@ const SelectionSheet = ({
                 onPress={() => onSelect(option.value)}
                 style={({ pressed }) => [
                   styles.optionRow,
+                  !isDark && selected && {
+                    backgroundColor: colors.iconBgSoft,
+                  },
                   !selected && pressed && {
                     backgroundColor: colors.surfaceHover,
                   },
                   index !== options.length - 1 && {
                     borderBottomWidth: StyleSheet.hairlineWidth,
-                    borderBottomColor: colors.border,
+                    borderBottomColor: isDark ? colors.border : colors.borderSubtle,
                   },
                 ]}
               >
@@ -299,7 +311,7 @@ const SelectionSheet = ({
                   style={[
                     styles.optionText,
                     {
-                      color: colors.text,
+                      color: !isDark && selected ? colors.primary : colors.text,
                     },
                     selected && styles.selectedOptionText,
                   ]}
@@ -311,7 +323,7 @@ const SelectionSheet = ({
                   <Text
                     style={[
                       styles.checkmark,
-                      { color: colors.text },
+                      { color: isDark ? colors.text : colors.primary },
                     ]}
                   >
                     ✓
@@ -392,7 +404,20 @@ export const SettingsScreen = ({ navigation }) => {
       }
     : {
         ...themeColors,
-        modalBackdrop: 'rgba(17, 35, 27, 0.50)',
+        background: '#F5F1E7',
+        surface: '#FFFFFF',
+        surfaceHover: '#F5EFE3',
+        border: '#E5DDD0',
+        borderSubtle: '#EFE8DC',
+        border_3: '#DFD6C5',
+        primary: '#1E4639',
+        heading: '#142C24',
+        text: '#1A2D25',
+        textSecondary: '#516359',
+        muted: '#7B8A82',
+        accent: '#9E7330',
+        iconBgSoft: 'rgba(30, 70, 57, 0.08)',
+        modalBackdrop: 'rgba(16, 36, 29, 0.44)',
       };
 
   // ----------------------------------------------------
@@ -624,12 +649,14 @@ export const SettingsScreen = ({ navigation }) => {
         <SettingsSection
           title="Display Options"
           colors={colors}
+          isDark={isDark}
         >
           <SettingRow
             icon={IconBook}
             title="Font Size"
             value={settingValues.fontSize}
             colors={colors}
+            isDark={isDark}
             onPress={() => openSheet('fontSize')}
           />
 
@@ -638,6 +665,7 @@ export const SettingsScreen = ({ navigation }) => {
             title="Original Gurbani"
             value={settingValues.original}
             colors={colors}
+            isDark={isDark}
             onPress={() => openSheet('original')}
           />
 
@@ -646,6 +674,7 @@ export const SettingsScreen = ({ navigation }) => {
             title="Larivaar"
             value={settingValues.larivaar}
             colors={colors}
+            isDark={isDark}
             onPress={() => openSheet('larivaar')}
           />
 
@@ -654,6 +683,7 @@ export const SettingsScreen = ({ navigation }) => {
             title="Transliteration"
             value={settingValues.transliteration}
             colors={colors}
+            isDark={isDark}
             onPress={() => openSheet('transliteration')}
           />
 
@@ -662,6 +692,7 @@ export const SettingsScreen = ({ navigation }) => {
             title="Translations"
             value={settingValues.translations}
             colors={colors}
+            isDark={isDark}
             onPress={() => openSheet('translations')}
           />
 
@@ -670,6 +701,7 @@ export const SettingsScreen = ({ navigation }) => {
             title="Theme"
             value={settingValues.theme}
             colors={colors}
+            isDark={isDark}
             onPress={() => openSheet('theme')}
             last
           />
@@ -682,12 +714,14 @@ export const SettingsScreen = ({ navigation }) => {
         <SettingsSection
           title="Transliteration Font"
           colors={colors}
+          isDark={isDark}
         >
           <SettingRow
             icon={IconBook}
             title="English (Roman)"
             value={settingValues.englishSize}
             colors={colors}
+            isDark={isDark}
             onPress={() => openSheet('englishSize')}
           />
 
@@ -696,27 +730,8 @@ export const SettingsScreen = ({ navigation }) => {
             title="Hindi (Devanagari)"
             value={settingValues.hindiSize}
             colors={colors}
+            isDark={isDark}
             onPress={() => openSheet('hindiSize')}
-            last
-          />
-        </SettingsSection>
-
-        {/* ============================================ */}
-        {/* DAILY SPIRITUAL ROUTINE */}
-        {/* ============================================ */}
-
-        <SettingsSection
-          title="Daily Spiritual Routine"
-          colors={colors}
-        >
-          <SettingRow
-            icon={IconClock}
-            title="Manage Reminders"
-            value=""
-            colors={colors}
-            onPress={() =>
-              navigation.navigate('SpiritualRoutine')
-            }
             last
           />
         </SettingsSection>
@@ -728,12 +743,14 @@ export const SettingsScreen = ({ navigation }) => {
         <SettingsSection
           title="Audio Player"
           colors={colors}
+          isDark={isDark}
         >
           <SettingRow
             icon={IconHeadphones}
             title="Playback Speed"
             value={settingValues.playback}
             colors={colors}
+            isDark={isDark}
             onPress={() => openSheet('playback')}
             last
           />
@@ -744,23 +761,17 @@ export const SettingsScreen = ({ navigation }) => {
         {/* ============================================ */}
 
         <SettingsSection
-          title="About & Support"
+          title="About"
           colors={colors}
+          isDark={isDark}
         >
           <SettingRow
             icon={IconInfo}
             title="About ShabadSetu"
             value=""
             colors={colors}
+            isDark={isDark}
             onPress={() => navigation.navigate('About')}
-          />
-
-          <SettingRow
-            icon={IconBug}
-            title="Report a Bug"
-            value=""
-            colors={colors}
-            onPress={() => navigation.navigate('ReportBug')}
             last
           />
         </SettingsSection>
@@ -822,6 +833,14 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
 
+  lightCardElevation: {
+    elevation: 2,
+    shadowColor: '#162D24',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+  },
+
   // SETTING ROW
 
   settingRow: {
@@ -834,8 +853,8 @@ const styles = StyleSheet.create({
   },
 
   rowIcon: {
-    width: 30,
-    height: 32,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -853,6 +872,10 @@ const styles = StyleSheet.create({
     marginRight: 2,
   },
 
+  lightRowValue: {
+    fontFamily: FONTS.uiMedium,
+  },
+
   // MODAL
 
   modalRoot: {
@@ -860,12 +883,9 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
 
-  dismissBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'transparent',
-  },
-
   bottomSheet: {
+    zIndex: 1000,
+    elevation: 24,
     maxHeight: '78%',
     width: '100%',
     paddingTop: SPACING.sm,
@@ -876,11 +896,18 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
 
+  lightSheetShadow: {
+    elevation: 18,
+    shadowColor: '#0E241C',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.14,
+    shadowRadius: 16,
+  },
+
   sheetHandle: {
     width: 42,
     height: 5,
     borderRadius: RADII.full,
-    backgroundColor: '#A8BBD7',
     opacity: 0.9,
     alignSelf: 'center',
     marginBottom: SPACING.lg,

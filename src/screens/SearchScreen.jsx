@@ -22,6 +22,7 @@ import {
 
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useUserPreferences } from '../context/UserPreferencesContext';
 import { useReader } from '../context/ReaderContext';
@@ -67,6 +68,7 @@ const RESULTS_LIMIT = 25;
 export const SearchScreen = ({ navigation, route }) => {
   const {
     colors,
+    isDark,
     punjlish,
     punjlishFontSize,
     hindiTransliteration,
@@ -503,15 +505,22 @@ export const SearchScreen = ({ navigation, route }) => {
         <View
           style={[
             styles.headingEyebrow,
-            { backgroundColor: colors.accentSoft },
+            {
+              backgroundColor: isDark
+                ? colors.accentSoft
+                : colors.primaryLight,
+            },
           ]}
         >
-          <IconSearch size={13} color={colors.accent} />
+          <IconSearch
+            size={13}
+            color={isDark ? colors.accent : colors.primary}
+          />
 
           <Text
             style={[
               styles.headingEyebrowText,
-              { color: colors.accent },
+              { color: isDark ? colors.accent : colors.primary },
             ]}
           >
             GURBANI DISCOVERY
@@ -542,6 +551,7 @@ export const SearchScreen = ({ navigation, route }) => {
       <View
         style={[
           styles.searchCard,
+          !isDark && styles.lightCardShadow,
           {
             backgroundColor: colors.surface,
             borderColor: colors.border,
@@ -581,7 +591,7 @@ export const SearchScreen = ({ navigation, route }) => {
           >
             <IconSearch
               size={19}
-              color={colors.accent}
+              color={isDark ? colors.accent : colors.primary}
             />
           </Pressable>
 
@@ -694,7 +704,7 @@ export const SearchScreen = ({ navigation, route }) => {
           <Text
             style={[
               styles.activeModeValue,
-              { color: colors.accent },
+              { color: isDark ? colors.accent : colors.primary },
             ]}
             numberOfLines={1}
           >
@@ -960,6 +970,7 @@ export const SearchScreen = ({ navigation, route }) => {
         <View
           style={[
             styles.raagBrowser,
+            !isDark && styles.lightCardShadow,
             {
               backgroundColor: colors.surface,
               borderColor: colors.border,
@@ -969,12 +980,16 @@ export const SearchScreen = ({ navigation, route }) => {
           <View
             style={[
               styles.raagIcon,
-              { backgroundColor: colors.accentSoft },
+              {
+                backgroundColor: isDark
+                  ? colors.accentSoft
+                  : colors.primaryLight,
+              },
             ]}
           >
             <IconSearch
               size={21}
-              color={colors.accent}
+              color={isDark ? colors.accent : colors.primary}
             />
           </View>
 
@@ -1040,7 +1055,7 @@ export const SearchScreen = ({ navigation, route }) => {
 
                   <IconArrowRight
                     size={14}
-                    color={colors.accent}
+                    color={isDark ? colors.accent : colors.primary}
                   />
                 </Pressable>
               ))}
@@ -1056,6 +1071,7 @@ export const SearchScreen = ({ navigation, route }) => {
         <View
           style={[
             styles.readyCard,
+            !isDark && styles.lightCardShadow,
             {
               backgroundColor: colors.surface,
               borderColor: colors.border,
@@ -1065,12 +1081,16 @@ export const SearchScreen = ({ navigation, route }) => {
           <View
             style={[
               styles.readyIconCircle,
-              { backgroundColor: colors.accentSoft },
+              {
+                backgroundColor: isDark
+                  ? colors.accentSoft
+                  : colors.primaryLight,
+              },
             ]}
           >
             <IconSearch
               size={26}
-              color={colors.accent}
+              color={isDark ? colors.accent : colors.primary}
             />
           </View>
 
@@ -1401,6 +1421,7 @@ export const SearchScreen = ({ navigation, route }) => {
           <View
             style={[
               styles.modalCard,
+              !isDark && styles.lightModalShadow,
               {
                 backgroundColor: colors.surface,
                 borderColor: colors.border,
@@ -1433,12 +1454,16 @@ export const SearchScreen = ({ navigation, route }) => {
                 hitSlop={8}
                 style={[
                   styles.modalClose,
-                  { backgroundColor: colors.surfaceHover },
+                  {
+                    backgroundColor: isDark
+                      ? colors.surfaceHover
+                      : colors.primaryLight,
+                  },
                 ]}
               >
                 <IconClose
                   size={18}
-                  color={colors.textSecondary}
+                  color={isDark ? colors.textSecondary : colors.primary}
                 />
               </Pressable>
             </View>
@@ -1469,24 +1494,67 @@ export const SearchScreen = ({ navigation, route }) => {
                   }}
                   style={[
                     styles.sourceOption,
+                    selected && !isDark && styles.lightSelectedSourceShadow,
                     {
                       backgroundColor: selected
-                        ? colors.surfaceHover
+                        ? isDark
+                          ? colors.surfaceHover
+                          : '#E6F2EB'
                         : colors.surface,
 
                       borderColor: selected
-                        ? colors.accent
+                        ? isDark
+                          ? colors.accent
+                          : colors.primary
                         : colors.border,
 
                       opacity: isAvailable ? 1 : 0.45,
                     },
                   ]}
                 >
+                  {selected && !isDark && (
+                    <Svg
+                      pointerEvents="none"
+                      style={StyleSheet.absoluteFill}
+                    >
+                      <Defs>
+                        <LinearGradient
+                          id="lightSourceSelectedGrad"
+                          x1="0%"
+                          y1="0%"
+                          x2="100%"
+                          y2="100%"
+                        >
+                          <Stop
+                            offset="0%"
+                            stopColor="#DDF0E6"
+                            stopOpacity={1}
+                          />
+                          <Stop
+                            offset="100%"
+                            stopColor="#F5FBF7"
+                            stopOpacity={1}
+                          />
+                        </LinearGradient>
+                      </Defs>
+                      <Rect
+                        width="100%"
+                        height="100%"
+                        fill="url(#lightSourceSelectedGrad)"
+                      />
+                    </Svg>
+                  )}
+
                   <View style={styles.sourceOptionText}>
                     <Text
                       style={[
                         styles.sourceName,
-                        { color: colors.heading },
+                        {
+                          color:
+                            selected && !isDark
+                              ? colors.primary
+                              : colors.heading,
+                        },
                       ]}
                     >
                       {item.name}
@@ -1495,7 +1563,12 @@ export const SearchScreen = ({ navigation, route }) => {
                     <Text
                       style={[
                         styles.sourceDesc,
-                        { color: colors.textSecondary },
+                        {
+                          color:
+                            selected && !isDark
+                              ? '#2B5344'
+                              : colors.textSecondary,
+                        },
                       ]}
                     >
                       {isAvailable
@@ -1512,12 +1585,16 @@ export const SearchScreen = ({ navigation, route }) => {
                     <View
                       style={[
                         styles.sourceCheck,
-                        { backgroundColor: colors.accentSoft },
+                        {
+                          backgroundColor: isDark
+                            ? colors.accentSoft
+                            : colors.primary,
+                        },
                       ]}
                     >
                       <IconCheck
                         size={17}
-                        color={colors.accent}
+                        color={isDark ? colors.accent : '#FFFFFF'}
                       />
                     </View>
                   )}
@@ -2120,6 +2197,31 @@ const styles = StyleSheet.create({
     borderRadius: RADII.md,
     borderWidth: 1,
     gap: 10,
+    overflow: 'hidden',
+  },
+
+  lightCardShadow: {
+    shadowColor: '#162D24',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+
+  lightModalShadow: {
+    shadowColor: '#162D24',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.14,
+    shadowRadius: 18,
+    elevation: 8,
+  },
+
+  lightSelectedSourceShadow: {
+    shadowColor: '#1E4639',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.10,
+    shadowRadius: 8,
+    elevation: 2,
   },
 
   sourceOptionText: {

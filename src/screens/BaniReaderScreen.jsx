@@ -602,7 +602,9 @@ export const BaniReaderScreen = ({ navigation, route }) => {
           </View>
         ) : !hasVisibleText ? (
           <FlatList
+            key="bani-hidden-list"
             data={[]}
+            keyExtractor={(_, idx) => `empty-${idx}`}
             ListHeaderComponent={renderHeader}
             ListEmptyComponent={
               <View
@@ -649,6 +651,7 @@ export const BaniReaderScreen = ({ navigation, route }) => {
           />
         ) : (
           <FlatList
+            key="bani-verses-list"
             ref={listRef}
             data={displayVerses}
             onViewableItemsChanged={onViewableItemsChanged}

@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { showInterstitialAd } from '../ads/InterstitialAdManager';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
   SafeAreaView,
@@ -19,7 +20,7 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import { useUserPreferences } from '../context/UserPreferencesContext';
 import { LiveKirtanCard } from '../components/LiveKirtanCard';
-import AdBanner from '../components/AdBanner';
+import AdBanner from '../ads/AdBanner';
 import { fetchTodayHukamnama } from '../services/hukamnamaApi';
 import {
   getBookmarks,
@@ -30,9 +31,7 @@ import {
   IconArrowRight,
   IconBookOpen,
   IconBookmark,
-  IconBug,
   IconCalendar,
-  IconClock,
   IconHeadphones,
   IconInfo,
   IconLayers,
@@ -208,31 +207,36 @@ export const HomeScreen = ({ navigation }) => {
       title: 'Gurbani',
       subtitle: 'Read Sri Guru Granth Sahib Ji',
       onPress: () =>
-        navigation.navigate('ReaderTab', {
-          source: 'G',
-          ang: 1,
+        showInterstitialAd(() => {
+          navigation.navigate('ReaderTab', {
+            source: 'G',
+            ang: 1,
+          });
         }),
     },
+
     {
       id: 'nitnem',
       icon: IconSun,
       title: 'Nitnem',
       subtitle: 'Daily prayers for disciplined life',
-      onPress: () => navigation.navigate('Nitnem'),
+      onPress: () => showInterstitialAd(() => navigation.navigate('Nitnem')),
     },
+
     {
       id: 'gutka',
       icon: IconLayers,
       title: 'Sundar Gutka',
       subtitle: 'Essential bani collection in one place',
-      onPress: () => navigation.navigate('SundarGutkaTab'),
+      onPress: () =>
+        showInterstitialAd(() => navigation.navigate('SundarGutkaTab')),
     },
     {
       id: 'audio',
       icon: IconHeadphones,
       title: 'Audio Paath',
       subtitle: 'Listen to selected banis with focus',
-      onPress: () => navigation.navigate('AudioTab'),
+      onPress: () => showInterstitialAd(() => navigation.navigate('AudioTab')),
     },
   ];
 
@@ -249,33 +253,29 @@ export const HomeScreen = ({ navigation }) => {
       icon: IconCalendar,
       title: 'My Progress',
       subtitle: 'Sehaj Paath & practice history',
-      onPress: () => navigation.navigate('Progress'),
+      onPress: () =>
+        showInterstitialAd(() => navigation.navigate('Progress')),
     },
     {
       id: 'library',
       icon: IconBookmark,
       title: 'My Library',
       subtitle: `${libraryCounts.bookmarks} bookmarks · ${libraryCounts.notes} notes`,
-      onPress: () => navigation.navigate('Library'),
+      onPress: () => showInterstitialAd(() => navigation.navigate('Library')),
     },
   ];
 
   const menuRoutes = [
     { label: 'Daily Hukamnama', icon: IconBookOpen, route: 'Hukamnama' },
-    {
-      label: 'Daily Routine',
-      icon: IconClock,
-      route: 'SpiritualRoutine',
-    },
     { label: 'My Library', icon: IconBookmark, route: 'Library' },
     { label: 'Sehaj Paath Tracker', icon: IconCalendar, route: 'Progress' },
     { label: 'Settings', icon: IconSettings, route: 'Settings' },
-    { label: 'Report a Bug', icon: IconBug, route: 'ReportBug' },
     { label: 'About ShabadSetu', icon: IconInfo, route: 'About' },
   ];
 
   const iconBadgeColor = colors.iconBg;
   const iconGlyphColor = colors.cardIcon || colors.onPrimary;
+  const lightElevation = !isDark ? styles.lightElevation : null;
 
   return (
     <SafeAreaView
@@ -365,12 +365,15 @@ export const HomeScreen = ({ navigation }) => {
             onPress={() => setMenuVisible(true)}
             style={({ pressed }) => [
               styles.heroMenuButton,
+              lightElevation,
               {
                 top: Math.max(insets.top, SPACING.sm) + 6,
                 backgroundColor: isDark
                   ? 'rgba(10, 33, 66, 0.78)'
-                  : 'rgba(255, 255, 255, 0.88)',
-                borderColor: colors.border_2 || colors.border,
+                  : 'rgba(255, 254, 250, 0.92)',
+                borderColor: isDark
+                  ? colors.border_2 || colors.border
+                  : 'rgba(30, 70, 57, 0.14)',
                 opacity: pressed ? 0.82 : 1,
               },
             ]}
@@ -402,9 +405,12 @@ export const HomeScreen = ({ navigation }) => {
             <View
               style={[
                 styles.searchFieldWrap,
+                lightElevation,
                 {
                   backgroundColor: colors.searchInputBackground,
-                  borderColor: colors.searchInputBorder,
+                  borderColor: isDark
+                    ? colors.searchInputBorder
+                    : colors.border,
                 },
               ]}
             >
@@ -457,19 +463,24 @@ export const HomeScreen = ({ navigation }) => {
               accessibilityRole="button"
               accessibilityLabel="Open Today's Hukamnama"
               onPress={() =>
+                showInterstitialAd(() =>
                 navigation.navigate(
                   'Hukamnama',
                   hukamnamaPreview
                     ? { prefetchedHukamnama: hukamnamaPreview }
                     : undefined,
                 )
+              )
               }
               style={({ pressed }) => [
                 styles.hukamCard,
+                lightElevation,
                 {
                   borderColor: pressed
                     ? colors.accentGold || colors.accent
-                    : colors.border_2 || colors.border,
+                    : isDark
+                    ? colors.border_2 || colors.border
+                    : 'rgba(212, 171, 96, 0.42)',
                   opacity: pressed ? 0.92 : 1,
                 },
               ]}
@@ -485,7 +496,10 @@ export const HomeScreen = ({ navigation }) => {
                   pointerEvents="none"
                   style={[
                     styles.hukamPrimaryScrim,
-                    { backgroundColor: colors.heroStart },
+                    {
+                      backgroundColor: isDark ? colors.heroStart : '#112E24',
+                      opacity: isDark ? 0.78 : 0.8,
+                    },
                   ]}
                 />
 
@@ -493,7 +507,10 @@ export const HomeScreen = ({ navigation }) => {
                   pointerEvents="none"
                   style={[
                     styles.hukamBottomScrim,
-                    { backgroundColor: colors.heroStart },
+                    {
+                      backgroundColor: isDark ? colors.heroStart : '#0A2018',
+                      opacity: isDark ? 0.2 : 0.36,
+                    },
                   ]}
                 />
 
@@ -605,6 +622,7 @@ export const HomeScreen = ({ navigation }) => {
                     onPress={item.onPress}
                     style={({ pressed }) => [
                       styles.exploreCard,
+                      lightElevation,
                       {
                         backgroundColor: colors.surface,
                         borderColor: pressed ? colors.primary : colors.border,
@@ -660,11 +678,16 @@ export const HomeScreen = ({ navigation }) => {
               onPress={openReading}
               style={({ pressed }) => [
                 styles.resumeCard,
+                lightElevation,
                 {
-                  backgroundColor: colors.surface_2 || colors.surface,
+                  backgroundColor: isDark
+                    ? colors.surface_2 || colors.surface
+                    : colors.surface,
                   borderColor: pressed
                     ? colors.primary
-                    : colors.border_2 || colors.border,
+                    : isDark
+                    ? colors.border_2 || colors.border
+                    : colors.border,
                   opacity: pressed ? 0.88 : 1,
                 },
               ]}
@@ -742,6 +765,7 @@ export const HomeScreen = ({ navigation }) => {
                     onPress={item.onPress}
                     style={({ pressed }) => [
                       styles.discoverRowCard,
+                      lightElevation,
                       {
                         backgroundColor: colors.surface,
                         borderColor: pressed ? colors.primary : colors.border,
@@ -791,84 +815,93 @@ export const HomeScreen = ({ navigation }) => {
               })}
             </View>
           </View>
-{/* ============================================ */}
-{/* 8. MORE SPIRITUAL TOOLS */}
-{/* ============================================ */}
-<View style={styles.sectionBlock}>
-  <SectionLabel title="MORE SPIRITUAL TOOLS" colors={colors} />
+          {/* ============================================ */}
+          {/* 8. MORE SPIRITUAL TOOLS */}
+          {/* ============================================ */}
+          <View style={styles.sectionBlock}>
+            <SectionLabel title="MORE SPIRITUAL TOOLS" colors={colors} />
 
-  <View style={styles.toolsRow}>
-    {[
-      {
-        id: 'sehaj',
-        label: 'Sehaj Paath',
-        icon: IconBookOpen,
-        onPress: () => navigation.navigate('Progress'),
-      },
-      {
-        id: 'bookmarks',
-        label: 'Bookmarks',
-        icon: IconBookmark,
-        onPress: () =>
-          navigation.navigate('Library', {
-            initialTab: 'bookmarks',
-          }),
-      },
-      {
-        id: 'notes',
-        label: 'Notes',
-        icon: IconNote,
-        onPress: () =>
-          navigation.navigate('Library', {
-            initialTab: 'notes',
-          }),
-      },
-    ].map(tool => {
-      const ToolIcon = tool.icon;
+            <View style={styles.toolsRow}>
+              {[
+                {
+                  id: 'sehaj',
+                  label: 'Sehaj Paath',
+                  icon: IconBookOpen,
+                  onPress: () => showInterstitialAd(() => navigation.navigate('Progress')),
+                },
+                {
+                  id: 'bookmarks',
+                  label: 'Bookmarks',
+                  icon: IconBookmark,
+                  onPress: () =>
+                    showInterstitialAd(() =>
+                      navigation.navigate('Library', {
+                        initialTab: 'bookmarks',
+                      })
+                    ),
+                },
+                {
+                  id: 'notes',
+                  label: 'Notes',
+                  icon: IconNote,
+                  onPress: () =>
+                    showInterstitialAd(() =>
+                      navigation.navigate('Library', {
+                        initialTab: 'notes',
+                      })
+                    ),
+                },
+              ].map(tool => {
+                const ToolIcon = tool.icon;
 
-      return (
-        <Pressable
-          key={tool.id}
-          accessibilityRole="button"
-          onPress={tool.onPress}
-          style={({ pressed }) => [
-            styles.toolTile,
-            {
-              backgroundColor: colors.surface_2 || colors.surface,
-              borderColor: pressed
-                ? colors.primary
-                : colors.border_2 || colors.border,
-              opacity: pressed ? 0.88 : 1,
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.toolIconCircle,
-              {
-                backgroundColor: isDark
-                  ? colors.surfaceLight
-                  : colors.surface,
-              },
-            ]}
-          >
-            <ToolIcon
-              size={18}
-              color={isDark ? '#FFFFFF' : colors.primary}
-            />
+                return (
+                  <Pressable
+                    key={tool.id}
+                    accessibilityRole="button"
+                    onPress={tool.onPress}
+                    style={({ pressed }) => [
+                      styles.toolTile,
+                      lightElevation,
+                      {
+                        backgroundColor: isDark
+                          ? colors.surface_2 || colors.surface
+                          : colors.surface,
+                        borderColor: pressed
+                          ? colors.primary
+                          : isDark
+                          ? colors.border_2 || colors.border
+                          : colors.border,
+                        opacity: pressed ? 0.88 : 1,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.toolIconCircle,
+                        {
+                          backgroundColor: isDark
+                            ? colors.surfaceLight
+                            : colors.iconBgSoft || colors.primaryLight,
+                        },
+                      ]}
+                    >
+                      <ToolIcon
+                        size={18}
+                        color={isDark ? '#FFFFFF' : colors.primary}
+                      />
+                    </View>
+
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.toolTitle, { color: colors.text }]}
+                    >
+                      {tool.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
-
-          <Text
-            numberOfLines={1}
-            style={[styles.toolTitle, { color: colors.text }]}
-          >
-            {tool.label}
-          </Text>
-        </Pressable>
-      );
-    })}
-  </View>
-</View>
 
           {Boolean(dashboardError) && (
             <Text
@@ -980,6 +1013,14 @@ export const HomeScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
+  },
+
+  lightElevation: {
+    elevation: 2,
+    shadowColor: '#162D24',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
   },
 
   flexOne: {

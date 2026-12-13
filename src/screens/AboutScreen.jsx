@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useUserPreferences } from '../context/UserPreferencesContext';
 import { getAvailableOfflineSources } from '../services/scriptureDb';
-import { IconArrowRight, IconBug, IconCheck, IconInfo } from '../components/Icons';
+import { IconCheck, IconInfo } from '../components/Icons';
 import { FONTS, RADII, SPACING } from '../theme/tokens';
 
 const logoImg = require('../assets/images/logo.png');
 
-export const AboutScreen = ({ navigation }) => {
-  const { colors } = useUserPreferences();
+export const AboutScreen = () => {
+  const { colors, isDark } = useUserPreferences();
+  const cardLightShadow = !isDark ? styles.lightCardShadow : null;
   const [sourceSummary, setSourceSummary] = useState(null);
 
   useEffect(() => {
@@ -60,10 +61,11 @@ export const AboutScreen = ({ navigation }) => {
           style={[
             styles.card,
             styles.centerCard,
+            cardLightShadow,
             { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
-          <Image source={logoImg} style={styles.logo} resizeMode="contain" />
+          <Image source={logoImg} style={styles.logo} resizeMode="cover" />
           <Text style={[styles.brandTitle, { color: colors.heading }]}>
             ShabadSetu
           </Text>
@@ -88,6 +90,7 @@ export const AboutScreen = ({ navigation }) => {
         <View
           style={[
             styles.card,
+            cardLightShadow,
             { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
           ]}
         >
@@ -146,6 +149,7 @@ export const AboutScreen = ({ navigation }) => {
         <View
           style={[
             styles.card,
+            cardLightShadow,
             { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
           ]}
         >
@@ -167,22 +171,6 @@ export const AboutScreen = ({ navigation }) => {
             stay private on your device.
           </Text>
         </View>
-
-        <Pressable
-          onPress={() => navigation.navigate('ReportBug')}
-          style={[
-            styles.actionRow,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.actionLeft}>
-            <IconBug size={18} color={colors.accent} />
-            <Text style={[styles.actionLabel, { color: colors.text }]}>
-              Report a Bug or Share Feedback
-            </Text>
-          </View>
-          <IconArrowRight size={16} color={colors.accent} />
-        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -190,6 +178,13 @@ export const AboutScreen = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  lightCardShadow: {
+    elevation: 2,
+    shadowColor: '#162D24',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+  },
   scrollContent: {
     padding: SPACING.base,
     paddingBottom: 60,
@@ -208,7 +203,8 @@ const styles = StyleSheet.create({
   logo: {
     width: 64,
     height: 64,
-    borderRadius: RADII.md,
+    borderRadius: 15,
+    overflow: 'hidden',
     marginBottom: 4,
   },
   brandTitle: {
@@ -270,23 +266,6 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.uiRegular,
     fontSize: 13,
     lineHeight: 20,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: SPACING.base,
-    borderRadius: RADII.lg,
-    borderWidth: 1,
-  },
-  actionLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  actionLabel: {
-    fontFamily: FONTS.uiSemiBold,
-    fontSize: 14,
   },
 });
 

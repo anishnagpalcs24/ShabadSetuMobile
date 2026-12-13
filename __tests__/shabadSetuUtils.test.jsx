@@ -21,17 +21,6 @@ import {
   PAIR_BINDI,
   MATRAS,
 } from '../src/components/PunjabiKeyboard';
-import {
-  getNextWeekdayTimestamp,
-  isValidReminderTime,
-  loadTodayCompletions,
-  loadTodaySkips,
-  loadWeeklyPracticeSummary,
-  loadSpiritualReminders,
-  setReminderSkipped,
-  setReminderCompletion,
-  syncSpiritualNotifications,
-} from '../src/services/spiritualRoutine';
 import { removeLastGurmukhiGrapheme } from '../src/utils/unicodeText';
 import {
   UserPreferencesProvider,
@@ -42,7 +31,6 @@ import AudioPlayerContext, {
 } from '../src/context/AudioPlayerContext';
 import { AudioLibraryScreen } from '../src/screens/AudioLibraryScreen';
 import { AboutScreen } from '../src/screens/AboutScreen';
-import { ReportBugScreen } from '../src/screens/ReportBugScreen';
 import { SettingsScreen } from '../src/screens/SettingsScreen';
 import { ReaderSettingsSheet } from '../src/components/ReaderSettingsSheet';
 import { ReaderProvider } from '../src/context/ReaderContext';
@@ -385,74 +373,6 @@ describe('ShabadSetu Audio & Scripture Helpers', () => {
     expect(removeLastGurmukhiGrapheme('ਸਤਿ ')).toBe('ਸਤਿ');
   });
 
-  test('spiritual reminder scheduling validates times and creates weekly local triggers', async () => {
-    expect(isValidReminderTime('04:05')).toBe(true);
-    expect(isValidReminderTime('24:00')).toBe(false);
-    const sundayMorning = new Date(2026, 0, 4, 3, 50, 0);
-    const nextSunday = new Date(
-      getNextWeekdayTimestamp(0, '04:00', sundayMorning),
-    );
-    expect(nextSunday.getDate()).toBe(4);
-    expect(nextSunday.getHours()).toBe(4);
-
-    const notification = require('@notifee/react-native').default;
-    notification.createTriggerNotification.mockClear();
-    await syncSpiritualNotifications([
-      {
-        id: 'amritvela',
-        title: 'Amritvela',
-        description: 'Begin your practice',
-        enabled: true,
-        time: '04:00',
-        weekdays: [0, 6],
-      },
-    ]);
-    expect(notification.createTriggerNotification).toHaveBeenCalledTimes(2);
-    expect(
-      notification.createTriggerNotification.mock.calls[0][1].repeatFrequency,
-    ).toBe(2);
-  });
-
-  test('routine skips are stored separately from completion check-ins', async () => {
-    await AsyncStorage.clear();
-    const next = await setReminderSkipped('japji-sahib', true);
-    expect(next.completed).toEqual([]);
-    expect(next.skipped).toEqual(['japji-sahib']);
-    expect(await loadTodayCompletions()).toEqual([]);
-    expect(await loadTodaySkips()).toEqual(['japji-sahib']);
-    expect(await loadWeeklyPracticeSummary()).toEqual({
-      daysActive: 0,
-      checkIns: 0,
-    });
-
-    await setReminderCompletion('japji-sahib', true);
-    expect(await loadTodaySkips()).toEqual([]);
-    expect(await loadWeeklyPracticeSummary()).toEqual({
-      daysActive: 1,
-      checkIns: 1,
-    });
-  });
-
-  test('saved routines receive newly added wake-up and bedtime reminders', async () => {
-    await AsyncStorage.setItem(
-      'shabadsetu_spiritual_reminders',
-      JSON.stringify([
-        {
-          id: 'amritvela',
-          title: 'Amritvela',
-          description: 'Begin your practice',
-          time: '04:00',
-          enabled: false,
-          weekdays: [0, 1, 2, 3, 4, 5, 6],
-        },
-      ]),
-    );
-    const reminders = await loadSpiritualReminders();
-    expect(reminders.map(item => item.id)).toEqual(
-      expect.arrayContaining(['amritvela', 'wake-up', 'bedtime']),
-    );
-  });
-
   test('Simran counter increments and persists its local daily count', async () => {
     await AsyncStorage.clear();
     let tree;
@@ -498,9 +418,8 @@ describe('ShabadSetu Audio & Scripture Helpers', () => {
     });
   });
 
-  test('AboutScreen and ReportBugScreen mount without errors', async () => {
+  test('AboutScreen mounts without errors', async () => {
     let aboutTree;
-    let bugTree;
     const mockNav = { navigate: jest.fn(), goBack: jest.fn() };
     await ReactTestRenderer.act(async () => {
       aboutTree = ReactTestRenderer.create(
@@ -508,19 +427,12 @@ describe('ShabadSetu Audio & Scripture Helpers', () => {
           <AboutScreen navigation={mockNav} />
         </UserPreferencesProvider>,
       );
-      bugTree = ReactTestRenderer.create(
-        <UserPreferencesProvider>
-          <ReportBugScreen navigation={mockNav} />
-        </UserPreferencesProvider>,
-      );
     });
     const aboutJson = JSON.stringify(aboutTree.toJSON());
-    const bugJson = JSON.stringify(bugTree.toJSON());
     expect(aboutJson).toContain('ShabadSetu');
-    expect(bugJson).toContain('Report a Bug');
+    expect(aboutJson).not.toContain('Report a Bug');
     await ReactTestRenderer.act(async () => {
       aboutTree.unmount();
-      bugTree.unmount();
     });
   });
 

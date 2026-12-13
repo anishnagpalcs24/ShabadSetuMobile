@@ -46,7 +46,7 @@ const BANI_SLUGS = [
 ];
 
 export const AudioLibraryScreen = () => {
-  const { colors } = useUserPreferences();
+  const { colors, isDark } = useUserPreferences();
 
   const {
     playlist,
@@ -161,6 +161,7 @@ export const AudioLibraryScreen = () => {
           onPress={togglePlayPause}
           style={[
             styles.nowPlaying,
+            !isDark && styles.lightCardShadow,
             {
               backgroundColor: colors.surface,
               borderColor: colors.accent,
@@ -233,6 +234,7 @@ export const AudioLibraryScreen = () => {
         <View
           style={[
             styles.searchBar,
+            !isDark && styles.lightCardShadow,
             {
               backgroundColor: colors.surface,
               borderColor: colors.border,
@@ -341,6 +343,7 @@ export const AudioLibraryScreen = () => {
         onPress={() => handlePlayToggle(item)}
         style={({ pressed }) => [
           styles.trackCard,
+          !isDark && styles.lightCardShadow,
           {
             // Subtle background for active track
             backgroundColor: isActive
@@ -460,6 +463,14 @@ export const AudioLibraryScreen = () => {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
+  },
+
+  lightCardShadow: {
+    elevation: 2,
+    shadowColor: '#162D24',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
   },
 
   listContent: {

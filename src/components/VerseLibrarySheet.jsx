@@ -362,7 +362,7 @@ export const VerseLibrarySheet = ({
                     { borderTopColor: colors.borderSubtle },
                   ]}
                 >
-                  {Boolean(onOpenLibrary) ? (
+                  {onOpenLibrary ? (
                     <Pressable
                       onPress={() => {
                         onClose();

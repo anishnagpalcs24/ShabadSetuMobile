@@ -23,7 +23,7 @@ import { FONTS, RADII, SPACING } from '../theme/tokens';
 const CATEGORIES = ['All', 'Nitnem', 'Stotras', 'Savaiye', 'Other'];
 
 export const SundarGutkaScreen = ({ navigation }) => {
-  const { colors } = useUserPreferences();
+  const { colors, isDark } = useUserPreferences();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
@@ -81,14 +81,17 @@ export const SundarGutkaScreen = ({ navigation }) => {
               <Text
                 style={[
                   styles.invocation,
-                  { color: colors.textSecondary },
+                  { color: isDark ? colors.textSecondary : colors.primary },
                 ]}
               >
                 ੴ ਸਤਿਗੁਰ ਪ੍ਰਸਾਦਿ ॥
               </Text>
 
               <View style={styles.titleRow}>
-                <IconLayers size={22} color={colors.accent} />
+                <IconLayers
+                  size={22}
+                  color={isDark ? colors.accent : colors.primary}
+                />
 
                 <Text
                   style={[
@@ -99,13 +102,16 @@ export const SundarGutkaScreen = ({ navigation }) => {
                   ਸੁੰਦਰ ਗੁਟਕਾ
                 </Text>
 
-                <IconLayers size={22} color={colors.accent} />
+                <IconLayers
+                  size={22}
+                  color={isDark ? colors.accent : colors.primary}
+                />
               </View>
 
               <Text
                 style={[
                   styles.subtitle,
-                  { color: colors.textSecondary },
+                  { color: isDark ? colors.textSecondary : '#2D5245' },
                 ]}
               >
                 Sundar Gutka Sahib
@@ -135,7 +141,9 @@ export const SundarGutkaScreen = ({ navigation }) => {
                         styles.tabText,
                         {
                           color: active
-                            ? colors.accent
+                            ? isDark
+                              ? colors.accent
+                              : colors.primary
                             : colors.textSecondary,
                         },
                       ]}
@@ -147,7 +155,11 @@ export const SundarGutkaScreen = ({ navigation }) => {
                       <View
                         style={[
                           styles.activeIndicator,
-                          { backgroundColor: colors.accent },
+                          {
+                            backgroundColor: isDark
+                              ? colors.accent
+                              : colors.primary,
+                          },
                         ]}
                       />
                     )}
@@ -160,6 +172,7 @@ export const SundarGutkaScreen = ({ navigation }) => {
             <View
               style={[
                 styles.searchWrap,
+                !isDark && styles.lightSearchShadow,
                 {
                   backgroundColor: colors.surface,
                   borderColor: colors.border,
@@ -192,7 +205,7 @@ export const SundarGutkaScreen = ({ navigation }) => {
               <Text
                 style={[
                   styles.resultCount,
-                  { color: colors.textSecondary },
+                  { color: isDark ? colors.textSecondary : colors.primary },
                 ]}
               >
                 {filteredBanis.length}{' '}
@@ -202,7 +215,7 @@ export const SundarGutkaScreen = ({ navigation }) => {
               <Text
                 style={[
                   styles.resultHint,
-                  { color: colors.muted },
+                  { color: isDark ? colors.muted : '#3D5E51' },
                 ]}
               >
                 Select a Bani to read
@@ -240,7 +253,7 @@ export const SundarGutkaScreen = ({ navigation }) => {
                 numberOfLines={1}
                 style={[
                   styles.baniEnglish,
-                  { color: colors.textSecondary },
+                  { color: isDark ? colors.textSecondary : '#385C4E' },
                 ]}
               >
                 {item.english}
@@ -249,7 +262,7 @@ export const SundarGutkaScreen = ({ navigation }) => {
 
             <IconChevronRight
               size={19}
-              color={colors.muted}
+              color={isDark ? colors.muted : colors.primary}
             />
           </Pressable>
         )}
@@ -292,6 +305,14 @@ export const SundarGutkaScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
+  },
+
+  lightSearchShadow: {
+    elevation: 2,
+    shadowColor: '#162D24',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
   },
 
   listContent: {

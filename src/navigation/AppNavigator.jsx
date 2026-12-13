@@ -25,10 +25,8 @@ import { AudioPlayerScreen } from '../screens/AudioPlayerScreen';
 import { LibraryScreen } from '../screens/LibraryScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { ProgressScreen } from '../screens/ProgressScreen';
-import { ReportBugScreen } from '../screens/ReportBugScreen';
 import { AboutScreen } from '../screens/AboutScreen';
 import { HukamnamaScreen } from '../screens/HukamnamaScreen';
-import { SpiritualRoutineScreen } from '../screens/SpiritualRoutineScreen';
 import { SimranCounterScreen } from '../screens/SimranCounterScreen';
 
 import { MiniPlayer } from '../components/MiniPlayer';
@@ -375,12 +373,6 @@ export const AppNavigator = () => {
       />
 
       <RootStack.Screen
-        name="ReportBug"
-        component={ReportBugScreen}
-        options={{ title: 'Report a Bug' }}
-      />
-
-      <RootStack.Screen
         name="About"
         component={AboutScreen}
         options={{ title: 'About ShabadSetu' }}
@@ -396,12 +388,6 @@ export const AppNavigator = () => {
         name="Hukamnama"
         component={HukamnamaScreen}
         options={{ title: 'Daily Hukamnama' }}
-      />
-
-      <RootStack.Screen
-        name="SpiritualRoutine"
-        component={SpiritualRoutineScreen}
-        options={{ title: 'Daily Spiritual Routine' }}
       />
 
       <RootStack.Screen

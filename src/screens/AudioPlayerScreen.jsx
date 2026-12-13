@@ -32,7 +32,7 @@ import { FONTS, RADII, SPACING } from '../theme/tokens';
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
 
 export const AudioPlayerScreen = ({ navigation, route }) => {
-  const { colors } = useUserPreferences();
+  const { colors, isDark } = useUserPreferences();
   const slug = route?.params?.slug || 'japji-sahib';
 
   const {
@@ -186,7 +186,11 @@ export const AudioPlayerScreen = ({ navigation, route }) => {
         <View
           style={[
             styles.playerCard,
-            { backgroundColor: colors.tab, borderColor: colors.border },
+            !isDark && styles.lightCardShadow,
+            {
+              backgroundColor: isDark ? colors.tab : colors.surface,
+              borderColor: colors.border,
+            },
           ]}
         >
           {/* Emblem */}
@@ -194,8 +198,8 @@ export const AudioPlayerScreen = ({ navigation, route }) => {
             style={[
               styles.emblemCircle,
               {
-                backgroundColor: colors.tabBarBackground,
-                borderColor: '#16335b',
+                backgroundColor: isDark ? colors.tabBarBackground : colors.primaryLight,
+                borderColor: isDark ? '#16335b' : colors.border,
               },
             ]}
           >
@@ -368,7 +372,10 @@ export const AudioPlayerScreen = ({ navigation, route }) => {
                 onPress={() => seekBy(-15)}
                 style={[
                   styles.skipPill,
-                  { backgroundColor: colors.tabBarBackground, borderColor: '#16335b' },
+                  {
+                    backgroundColor: colors.tabBarBackground,
+                    borderColor: isDark ? '#16335b' : colors.border,
+                  },
                 ]}
               >
                 <Text style={[styles.skipPillText, { color: colors.text }]}>
@@ -379,7 +386,10 @@ export const AudioPlayerScreen = ({ navigation, route }) => {
                 onPress={() => seekBy(15)}
                 style={[
                   styles.skipPill,
-                  { backgroundColor: colors.tabBarBackground, borderColor: '#16335b' },
+                  {
+                    backgroundColor: colors.tabBarBackground,
+                    borderColor: isDark ? '#16335b' : colors.border,
+                  },
                 ]}
               >
                 <Text style={[styles.skipPillText, { color: colors.text }]}>
@@ -407,7 +417,11 @@ export const AudioPlayerScreen = ({ navigation, route }) => {
                         backgroundColor: selected
                           ? colors.primary
                           : colors.tabBarBackground,
-                        borderColor: selected ? colors.primary : '#16335b',
+                        borderColor: selected
+                          ? colors.primary
+                          : isDark
+                            ? '#16335b'
+                            : colors.border,
                       },
                     ]}
                   >
@@ -438,7 +452,7 @@ export const AudioPlayerScreen = ({ navigation, route }) => {
                 styles.readBaniBtn,
                 {
                   backgroundColor: colors.tabBarBackground,
-                  borderColor: '#16335b',
+                  borderColor: isDark ? '#16335b' : colors.border,
                 },
               ]}
             >
@@ -486,6 +500,13 @@ const styles = StyleSheet.create({
     padding: SPACING.xl,
     alignItems: 'center',
     gap: SPACING.sm,
+  },
+  lightCardShadow: {
+    elevation: 2,
+    shadowColor: '#162D24',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
   },
   emblemCircle: {
     width: 88,

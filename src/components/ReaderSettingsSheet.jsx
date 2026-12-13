@@ -12,11 +12,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUserPreferences } from '../context/UserPreferencesContext';
 import { IconClose, IconSettings, IconSun, IconMoon } from './Icons';
-import { TransliterationFontSizeControl } from './TransliterationFontSizeControl';
 import {
   FONTS,
   GURBANI_FONT_SIZES,
-  RADII,
   SPACING,
 } from '../theme/tokens';
 
@@ -46,6 +44,7 @@ const SettingRow = ({
   value,
   onChange,
   colors,
+  isDark,
   last,
 }) => (
   <View
@@ -73,7 +72,7 @@ const SettingRow = ({
       onValueChange={onChange}
       trackColor={{
         false: colors.border,
-        true: colors.accent,
+        true: isDark ? colors.accent : colors.primary,
       }}
       thumbColor={value ? '#FFFFFF' : '#CBD5E1'}
       ios_backgroundColor={colors.border}
@@ -81,10 +80,11 @@ const SettingRow = ({
   </View>
 );
 
-const SettingsCard = ({ children, colors }) => (
+const SettingsCard = ({ children, colors, isDark }) => (
   <View
     style={[
       styles.card,
+      !isDark && styles.lightCardShadow,
       {
         backgroundColor: colors.surface,
         borderColor: colors.border,
@@ -114,12 +114,8 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
     setPunjabiTeeka,
     punjlish,
     setPunjlish,
-    punjlishFontSizeId,
-    setPunjlishFontSize,
     hindiTransliteration,
     setHindiTransliteration,
-    hindiTransliterationFontSizeId,
-    setHindiTransliterationFontSize,
   } = useUserPreferences();
 
   const previewSize =
@@ -216,10 +212,17 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
               <View
                 style={[
                   styles.headerIcon,
-                  { backgroundColor: colors.accentSoft },
+                  {
+                    backgroundColor: isDark
+                      ? colors.accentSoft
+                      : colors.primaryLight,
+                  },
                 ]}
               >
-                <IconSettings size={19} color={colors.accent} />
+                <IconSettings
+                  size={19}
+                  color={isDark ? colors.accent : colors.primary}
+                />
               </View>
 
               <View style={styles.headerText}>
@@ -238,11 +241,18 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
               accessibilityLabel="Close settings"
               style={[
                 styles.closeButton,
-                { backgroundColor: colors.surface_2 },
+                {
+                  backgroundColor: isDark
+                    ? colors.surface_2
+                    : colors.primaryLight,
+                },
               ]}
               hitSlop={8}
             >
-              <IconClose size={19} color={colors.textSecondary} />
+              <IconClose
+                size={19}
+                color={isDark ? colors.textSecondary : colors.primary}
+              />
             </Pressable>
           </View>
 
@@ -252,7 +262,7 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
             contentContainerStyle={styles.body}
           >
             {/* Appearance */}
-            <SettingsCard colors={colors}>
+            <SettingsCard colors={colors} isDark={isDark}>
               <SectionTitle
                 title="Appearance"
                 subtitle="Customize your scripture reading preferences."
@@ -277,10 +287,14 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
                         styles.fontButton,
                         {
                           backgroundColor: selected
-                            ? colors.accent
+                            ? isDark
+                              ? colors.accent
+                              : colors.primary
                             : colors.surface_2,
                           borderColor: selected
-                            ? colors.accent
+                            ? isDark
+                              ? colors.accent
+                              : colors.primary
                             : colors.border,
                         },
                       ]}
@@ -307,8 +321,8 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
                 style={[
                   styles.preview,
                   {
-                    backgroundColor: colors.surface_2,
-                    borderColor: colors.borderSubtle,
+                    backgroundColor: isDark ? colors.surface_2 : '#EDF5F0',
+                    borderColor: isDark ? colors.borderSubtle : '#D0E0D7',
                   },
                 ]}
               >
@@ -324,7 +338,7 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
                   <Text
                     style={[
                       styles.previewSize,
-                      { color: colors.accent },
+                      { color: isDark ? colors.accent : colors.primary },
                     ]}
                   >
                     {fontSize.toUpperCase()}
@@ -357,13 +371,17 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
                 <View
                   style={[
                     styles.themeIcon,
-                    { backgroundColor: colors.accentSoft },
+                    {
+                      backgroundColor: isDark
+                        ? colors.accentSoft
+                        : colors.primaryLight,
+                    },
                   ]}
                 >
                   {isDark ? (
                     <IconMoon size={18} color={colors.accent} />
                   ) : (
-                    <IconSun size={18} color={colors.accent} />
+                    <IconSun size={18} color={colors.primary} />
                   )}
                 </View>
 
@@ -391,7 +409,7 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
                   onValueChange={toggleTheme}
                   trackColor={{
                     false: colors.border,
-                    true: colors.accent,
+                    true: isDark ? colors.accent : colors.primary,
                   }}
                   thumbColor="#FFFFFF"
                   ios_backgroundColor={colors.border}
@@ -400,7 +418,7 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
             </SettingsCard>
 
             {/* Scripture Display */}
-            <SettingsCard colors={colors}>
+            <SettingsCard colors={colors} isDark={isDark}>
               <SectionTitle
                 title="Scripture Display"
                 subtitle="Select the scripture content and translations to display."
@@ -412,13 +430,14 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
                   key={item.label}
                   {...item}
                   colors={colors}
+                  isDark={isDark}
                   last={index === scriptureOptions.length - 1}
                 />
               ))}
             </SettingsCard>
 
             {/* Transliteration */}
-            <SettingsCard colors={colors}>
+            <SettingsCard colors={colors} isDark={isDark}>
               <SectionTitle
                 title="Transliteration"
                 subtitle="Choose pronunciation guides to accompany the original text."
@@ -430,6 +449,7 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
                   key={item.label}
                   {...item}
                   colors={colors}
+                  isDark={isDark}
                   last={index === transliterationOptions.length - 1}
                 />
               ))}
@@ -448,8 +468,9 @@ export const ReaderSettingsSheet = ({ visible, onClose }) => {
               accessibilityRole="button"
               style={({ pressed }) => [
                 styles.doneButton,
+                !isDark && styles.lightDoneShadow,
                 {
-                  backgroundColor: colors.accent,
+                  backgroundColor: isDark ? colors.accent : colors.primary,
                   opacity: pressed ? 0.85 : 1,
                 },
               ]}
@@ -549,6 +570,14 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     padding: SPACING.md,
     gap: 15,
+  },
+
+  lightCardShadow: {
+    elevation: 2,
+    shadowColor: '#162D24',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
   },
 
   sectionHeading: {
@@ -695,6 +724,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+
+  lightDoneShadow: {
+    elevation: 3,
+    shadowColor: '#1E4639',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
   },
 
   doneText: {

@@ -155,3 +155,62 @@ jest.mock('react-native-safe-area-context', () => {
     initialWindowMetrics: { insets: inset, frame },
   };
 });
+
+jest.mock('react-native-blur-overlay', () => {
+  const { View } = require('react-native');
+  const BlurOverlay = ({ visible, children, style, customStyles }) =>
+    visible ? (
+      <View style={[style, customStyles]}>{children}</View>
+    ) : null;
+  const BlurTarget = ({ children, style }) => (
+    <View style={style}>{children}</View>
+  );
+  return {
+    __esModule: true,
+    default: BlurOverlay,
+    BlurTarget,
+    openOverlay: jest.fn(),
+    closeOverlay: jest.fn(),
+    DEFAULT_ID: 'default',
+  };
+});
+
+jest.mock('react-native-google-mobile-ads', () => {
+  const { View } = require('react-native');
+  const createMockAd = () => ({
+    load: jest.fn(),
+    show: jest.fn(async () => {}),
+    addAdEventListener: jest.fn(() => jest.fn()),
+  });
+  return {
+    __esModule: true,
+    default: jest.fn(() => ({
+      initialize: jest.fn(async () => []),
+      setRequestConfiguration: jest.fn(async () => {}),
+    })),
+    AppOpenAd: {
+      createForAdRequest: jest.fn(createMockAd),
+    },
+    InterstitialAd: {
+      createForAdRequest: jest.fn(createMockAd),
+    },
+    BannerAd: props => <View {...props} />,
+    BannerAdSize: {
+      ANCHORED_ADAPTIVE_BANNER: 'ANCHORED_ADAPTIVE_BANNER',
+    },
+    AdEventType: {
+      LOADED: 'loaded',
+      ERROR: 'error',
+      OPENED: 'opened',
+      PAID: 'paid',
+      CLICKED: 'clicked',
+      CLOSED: 'closed',
+      IMPRESSION: 'impression',
+    },
+    TestIds: {
+      APP_OPEN: 'test-app-open-id',
+      INTERSTITIAL: 'test-interstitial-id',
+      ADAPTIVE_BANNER: 'test-adaptive-banner-id',
+    },
+  };
+});

@@ -13,7 +13,7 @@ import { getCoreNitnemBanis } from '../data/nitnem';
 import { FONTS, RADII, SPACING } from '../theme/tokens';
 
 export const NitnemScreen = ({ navigation }) => {
-  const { colors } = useUserPreferences();
+  const { colors, isDark } = useUserPreferences();
   const coreBanis = getCoreNitnemBanis();
 
   return (
@@ -38,7 +38,7 @@ export const NitnemScreen = ({ navigation }) => {
           <Text
             style={[
               styles.invocation,
-              { color: colors.textSecondary },
+              { color: isDark ? colors.textSecondary : colors.primary },
             ]}
           >
             ੴ ਸਤਿਗੁਰ ਪ੍ਰਸਾਦਿ ॥
@@ -56,7 +56,7 @@ export const NitnemScreen = ({ navigation }) => {
           <Text
             style={[
               styles.headerSubtitle,
-              { color: colors.textSecondary },
+              { color: isDark ? colors.textSecondary : '#2D5245' },
             ]}
           >
             Daily Nitnem Prayers
@@ -74,7 +74,7 @@ export const NitnemScreen = ({ navigation }) => {
             <Text
               style={[
                 styles.tabText,
-                { color: colors.accent },
+                { color: isDark ? colors.accent : colors.primary },
               ]}
             >
               All Banis
@@ -83,7 +83,7 @@ export const NitnemScreen = ({ navigation }) => {
             <View
               style={[
                 styles.activeIndicator,
-                { backgroundColor: colors.accent },
+                { backgroundColor: isDark ? colors.accent : colors.primary },
               ]}
             />
           </View>

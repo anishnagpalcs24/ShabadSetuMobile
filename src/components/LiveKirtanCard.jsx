@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 
-import { IconArrowRight, IconPlay, Radio } from './Icons';
+import { IconArrowRight, IconPlay } from './Icons';
 import { FONTS, RADII, SPACING } from '../theme/tokens';
 
 export const OFFICIAL_SGPC_LIVE_URL =
@@ -19,6 +19,8 @@ const sanctuaryThumb = require('../assets/images/hero-sanctuary.jpg');
 export const LiveKirtanCard = ({ colors }) => {
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState(null);
+
+  const isLightSurface = colors?.surface === '#FFFFFF';
 
   const openOfficialBroadcast = async () => {
     if (opening) return;
@@ -43,6 +45,7 @@ export const LiveKirtanCard = ({ colors }) => {
       accessibilityLabel="Open Sri Harmandir Sahib official live Kirtan"
       style={({ pressed }) => [
         styles.card,
+        isLightSurface && styles.lightCardShadow,
         {
           backgroundColor: colors.surface,
           borderColor: pressed ? colors.primary : colors.border,
@@ -154,6 +157,14 @@ const styles = StyleSheet.create({
     borderRadius: RADII.xl,
     padding: SPACING.base,
     gap: SPACING.md,
+  },
+
+  lightCardShadow: {
+    elevation: 2,
+    shadowColor: '#162D24',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
   },
 
   topWash: {

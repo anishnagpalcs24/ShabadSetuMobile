@@ -144,7 +144,7 @@ export const LibraryScreen = ({ navigation, route }) => {
     setCollections(updated);
   };
 
-  const handleRemoveCollectionItem = async (colId, lineId, route) => {
+  const handleRemoveCollectionItem = async (colId, lineId, itemRoute) => {
     const updated = collections.map((c) => {
       if (c.id !== colId) return c;
       const items = Array.isArray(c.items) ? c.items : [];
@@ -154,7 +154,7 @@ export const LibraryScreen = ({ navigation, route }) => {
           (item) =>
             !(
               String(item.lineId) === String(lineId) &&
-              (item.route || '') === (route || '')
+              (item.route || '') === (itemRoute || '')
             )
         ),
       };
