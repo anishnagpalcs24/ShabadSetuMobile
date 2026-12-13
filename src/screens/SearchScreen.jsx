@@ -558,28 +558,7 @@ export const SearchScreen = ({ navigation, route }) => {
             Search the Scriptures
           </Text>
 
-          <View
-            style={[
-              styles.offlineBadge,
-              { backgroundColor: colors.accentSoft },
-            ]}
-          >
-            <View
-              style={[
-                styles.offlineDot,
-                { backgroundColor: colors.success },
-              ]}
-            />
-
-            <Text
-              style={[
-                styles.offlineBadgeText,
-                { color: colors.success },
-              ]}
-            >
-              OFFLINE
-            </Text>
-          </View>
+            
         </View>
 
         {/* Search Input */}
@@ -1300,7 +1279,7 @@ export const SearchScreen = ({ navigation, route }) => {
         },
       ]}
     >
-      <View style={styles.resultAccent} />
+      <View style={[styles.resultAccent, { backgroundColor: colors.accent }]} />
 
       <View style={styles.resultInner}>
         <View style={styles.resultTextCol}>
@@ -1575,7 +1554,9 @@ const styles = StyleSheet.create({
   // PAGE HEADING
 
   pageTitleBlock: {
-    gap: 7,
+    gap: 8,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.xs,
   },
 
   headingEyebrow: {
@@ -1597,12 +1578,13 @@ const styles = StyleSheet.create({
 
   pageTitle: {
     fontFamily: FONTS.editorialSemiBold,
-    fontSize: 27,
+    fontSize: 29,
+    letterSpacing: -0.35,
   },
 
   pageSubtitle: {
     fontFamily: FONTS.uiRegular,
-    fontSize: 13,
+    fontSize: 12,
     lineHeight: 19,
     maxWidth: 340,
   },
@@ -1610,10 +1592,15 @@ const styles = StyleSheet.create({
   // SEARCH CARD
 
   searchCard: {
-    borderRadius: RADII.lg,
+    borderRadius: 22,
     borderWidth: 1,
-    padding: SPACING.md,
+    padding: SPACING.base,
     gap: SPACING.md,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.16,
+    shadowRadius: 18,
+    elevation: 4,
   },
 
   searchCardHeading: {
@@ -1654,9 +1641,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: RADII.md,
+    borderRadius: 16,
     paddingHorizontal: SPACING.sm,
-    minHeight: 54,
+    minHeight: 56,
     gap: SPACING.xs,
   },
 
@@ -1734,9 +1721,9 @@ const styles = StyleSheet.create({
   },
 
   modePill: {
-    minHeight: 36,
+    minHeight: 38,
     justifyContent: 'center',
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: 15,
     paddingVertical: 8,
     borderRadius: RADII.full,
     borderWidth: 1,
@@ -1752,7 +1739,7 @@ const styles = StyleSheet.create({
   filtersContainer: {
     paddingTop: SPACING.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    gap: 10,
+    gap: 12,
   },
 
   filtersRow: {
@@ -1855,11 +1842,16 @@ const styles = StyleSheet.create({
   // INITIAL EMPTY STATE
 
   readyCard: {
-    borderRadius: RADII.lg,
+    borderRadius: 22,
     borderWidth: 1,
     padding: SPACING.xl,
     alignItems: 'center',
     gap: SPACING.sm,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 3,
   },
 
   readyIconCircle: {
@@ -1911,9 +1903,14 @@ const styles = StyleSheet.create({
 
   raagBrowser: {
     borderWidth: 1,
-    borderRadius: RADII.lg,
+    borderRadius: 22,
     padding: SPACING.base,
     gap: SPACING.md,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 3,
   },
 
   raagIcon: {
@@ -1958,21 +1955,26 @@ const styles = StyleSheet.create({
   // RESULT CARD
 
   resultCard: {
-    borderRadius: RADII.lg,
+    borderRadius: 18,
     borderWidth: 1,
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.md,
     overflow: 'hidden',
     flexDirection: 'row',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    elevation: 3,
   },
 
   resultAccent: {
     width: 3,
-    backgroundColor: 'transparent',
   },
 
   resultInner: {
     flex: 1,
-    padding: SPACING.md,
+    paddingHorizontal: SPACING.base,
+    paddingVertical: SPACING.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -1986,8 +1988,8 @@ const styles = StyleSheet.create({
 
   resultVerse: {
     fontFamily: FONTS.gurbaniRegular,
-    fontSize: 19,
-    lineHeight: 32,
+    fontSize: 20,
+    lineHeight: 34,
     includeFontPadding: true,
   },
 
@@ -2067,11 +2069,16 @@ const styles = StyleSheet.create({
   },
 
   modalCard: {
-    borderRadius: RADII.lg,
+    borderRadius: 22,
     borderWidth: 1,
     padding: SPACING.base,
     gap: SPACING.sm,
     maxHeight: '85%',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.2,
+    shadowRadius: 22,
+    elevation: 8,
   },
 
   modalHeader: {

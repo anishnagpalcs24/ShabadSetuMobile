@@ -907,7 +907,7 @@ export const HomeScreen = ({ navigation }) => {
             style={[
               styles.menuCard,
               {
-                backgroundColor: colors.surfaceElevated || colors.surface,
+                backgroundColor: colors.backgroundColor || colors.surface,
                 borderColor: colors.border_2 || colors.border,
               },
             ]}

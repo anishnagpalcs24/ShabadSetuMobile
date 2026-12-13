@@ -1,5 +1,13 @@
+
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+
 import { useUserPreferences } from '../context/UserPreferencesContext';
 import { IconClose, IconSearch } from './Icons';
 import { FONTS, RADII, SPACING } from '../theme/tokens';
@@ -16,13 +24,16 @@ export const CORE_ROWS = [
 
 export const PAIR_BINDI = ['ਸ਼', 'ਖ਼', 'ਗ਼', 'ਜ਼', 'ਫ਼', 'ਲ਼'];
 
-export const MATRAS = ['ਾ', 'ਿ', 'ੀ', 'ੁ', 'ੂ', 'ੇ', 'ੈ', 'ੋ', 'ੌ', 'ੰ', 'ੱ', '਼', 'ੴ', '॥'];
+export const MATRAS = [
+  'ਾ', 'ਿ', 'ੀ', 'ੁ', 'ੂ', 'ੇ', 'ੈ',
+  'ੋ', 'ੌ', 'ੰ', 'ੱ', '਼', 'ੴ', '॥',
+];
 
 const TABS = [
-  { id: 'letters', label: 'ਮੁੱਖ ਅੱਖਰ (35)', subtitle: 'ਮੁੱਖ ਅੱਖਰ' },
+  { id: 'letters', label: 'ਅੱਖਰ', subtitle: 'ਮੁੱਖ ਅੱਖਰ · 35' },
   { id: 'matras', label: 'ਮਾਤਰਾਵਾਂ', subtitle: 'ਲਗਾਂ ਮਾਤਰਾਵਾਂ' },
-  { id: 'bindi', label: 'ਪੈਰ ਬਿੰਦੀ', subtitle: 'ਪੈਰ ਬਿੰਦੀ' },
-  { id: 'all', label: 'ਸਭ (All)', subtitle: 'ਸਭ' },
+  { id: 'bindi', label: 'ਪੈਰ ਬਿੰਦੀ', subtitle: 'ਪੈਰ ਬਿੰਦੀ ਅੱਖਰ' },
+  { id: 'all', label: 'ਸਭ', subtitle: 'ਸਾਰੇ ਅੱਖਰ' },
 ];
 
 export const PunjabiKeyboard = ({
@@ -35,18 +46,26 @@ export const PunjabiKeyboard = ({
   const { colors } = useUserPreferences();
   const [activeTab, setActiveTab] = useState('letters');
 
-  const activeTabInfo = TABS.find((t) => t.id === activeTab) || TABS[0];
+  const activeTabInfo =
+    TABS.find((tab) => tab.id === activeTab) || TABS[0];
 
   const renderKey = (char, keyStyle) => (
     <Pressable
       key={char}
+      accessibilityRole="button"
+      accessibilityLabel={`Type ${char}`}
       onPress={() => onKeyPress(char)}
       style={({ pressed }) => [
         styles.keyButton,
         keyStyle,
         {
-          backgroundColor: pressed ? colors.primary : colors.surfaceHover,
-          borderColor: colors.border,
+          backgroundColor: pressed
+            ? colors.primary
+            : colors.surfaceHover,
+          borderColor: pressed
+            ? colors.primary
+            : colors.border,
+          transform: [{ scale: pressed ? 0.95 : 1 }],
         },
       ]}
     >
@@ -54,13 +73,23 @@ export const PunjabiKeyboard = ({
         <Text
           style={[
             styles.keyText,
-            { color: pressed ? colors.onPrimary : colors.text },
+            {
+              color: pressed
+                ? colors.onPrimary
+                : colors.scripture || colors.text,
+            },
           ]}
         >
           {char}
         </Text>
       )}
     </Pressable>
+  );
+
+  const renderSectionLabel = (label) => (
+    <Text style={[styles.sectionLabel, { color: colors.muted }]}>
+      {label}
+    </Text>
   );
 
   return (
@@ -73,62 +102,91 @@ export const PunjabiKeyboard = ({
         },
       ]}
     >
-      {/* Keyboard Header */}
+      {/* Header */}
       <View style={styles.headerRow}>
-        <View style={styles.titleGroup}>
-          <Text style={[styles.title, { color: colors.text }]}>
+        <View style={styles.headerTitleGroup}>
+          <Text style={[styles.title, { color: colors.heading }]}>
             ਗੁਰਮੁਖੀ ਕੀਬੋਰਡ
           </Text>
-          <Text style={[styles.subtitle, { color: colors.muted }]}>
-            — {activeTabInfo.subtitle}
+
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            {activeTabInfo.subtitle}
           </Text>
         </View>
+
         <Pressable
           onPress={onClose}
-          hitSlop={8}
+          hitSlop={10}
+          accessibilityRole="button"
           accessibilityLabel="Close Punjabi Keyboard"
-          style={[styles.closeBtn, { backgroundColor: colors.surfaceHover }]}
+          style={({ pressed }) => [
+            styles.closeBtn,
+            {
+              backgroundColor: pressed
+                ? colors.accentSoft
+                : colors.surfaceHover,
+              borderColor: colors.border,
+            },
+          ]}
         >
-          <IconClose size={16} color={colors.textSecondary} />
+          <IconClose size={17} color={colors.textSecondary} />
         </Pressable>
       </View>
 
-      {/* Tab Filter Pills */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.tabsRow}
+      {/* Tabs */}
+      <View
+        style={[
+          styles.tabsContainer,
+          { backgroundColor: colors.background },
+        ]}
       >
-        {TABS.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <Pressable
-              key={tab.id}
-              onPress={() => setActiveTab(tab.id)}
-              style={[
-                styles.tabBtn,
-                {
-                  backgroundColor: isActive ? colors.primary : colors.surfaceHover,
-                  borderColor: isActive ? colors.primary : colors.borderSubtle,
-                },
-              ]}
-            >
-              <Text
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.tabsRow}
+        >
+          {TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+
+            return (
+              <Pressable
+                key={tab.id}
+                onPress={() => setActiveTab(tab.id)}
                 style={[
-                  styles.tabText,
-                  { color: isActive ? colors.onPrimary : colors.textSecondary },
+                  styles.tabBtn,
+                  {
+                    backgroundColor: isActive
+                      ? colors.primary
+                      : 'transparent',
+                    borderColor: isActive
+                      ? colors.primary
+                      : 'transparent',
+                  },
                 ]}
               >
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+                <Text
+                  style={[
+                    styles.tabText,
+                    {
+                      color: isActive
+                        ? colors.onPrimary
+                        : colors.textSecondary,
+                    },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
 
       {/* Core 35 Akhar */}
       {(activeTab === 'letters' || activeTab === 'all') && (
-        <View style={styles.gridBlock}>
+        <View style={styles.section}>
+          {activeTab === 'all' && renderSectionLabel('ਮੁੱਖ ਅੱਖਰ')}
+
           {CORE_ROWS.map((row, rowIdx) => (
             <View key={rowIdx} style={styles.gridRow}>
               {row.map((char) => renderKey(char, styles.keyFlex))}
@@ -137,103 +195,130 @@ export const PunjabiKeyboard = ({
         </View>
       )}
 
-      {/* Pair Bindi Characters */}
+      {/* Pair Bindi */}
       {(activeTab === 'bindi' || activeTab === 'all') && (
-        <View style={styles.gridBlock}>
-          {activeTab === 'all' && (
-            <Text style={[styles.sectionLabel, { color: colors.muted }]}>
-              ਪੈਰ ਬਿੰਦੀ ਅੱਖਰ:
-            </Text>
-          )}
+        <View style={styles.section}>
+          {renderSectionLabel('ਪੈਰ ਬਿੰਦੀ ਅੱਖਰ')}
+
           <View style={styles.gridRow}>
-            {PAIR_BINDI.map((char) => renderKey(char, styles.keyFlex))}
+            {PAIR_BINDI.map((char) =>
+              renderKey(char, styles.keyFlex),
+            )}
           </View>
         </View>
       )}
 
-      {/* Laga-Matras & Sacred Signs */}
+      {/* Matras */}
       {(activeTab === 'matras' || activeTab === 'all') && (
-        <View style={styles.gridBlock}>
-          {activeTab === 'all' && (
-            <Text style={[styles.sectionLabel, { color: colors.muted }]}>
-              ਲਗਾਂ ਮਾਤਰਾਵਾਂ:
-            </Text>
-          )}
-          <View style={styles.gridRowCompact}>
-            {MATRAS.slice(0, 7).map((char) => renderKey(char, styles.keyFlex))}
+        <View style={styles.section}>
+          {renderSectionLabel('ਲਗਾਂ ਮਾਤਰਾਵਾਂ')}
+
+          <View style={styles.gridRow}>
+            {MATRAS.slice(0, 7).map((char) =>
+              renderKey(char, styles.keyFlex),
+            )}
           </View>
-          <View style={styles.gridRowCompact}>
-            {MATRAS.slice(7, 14).map((char) => renderKey(char, styles.keyFlex))}
+
+          <View style={styles.gridRow}>
+            {MATRAS.slice(7, 14).map((char) =>
+              renderKey(char, styles.keyFlex),
+            )}
           </View>
         </View>
       )}
 
-      {/* Bottom Action Bar */}
-      <View style={[styles.bottomBar, { borderTopColor: colors.borderSubtle }]}>
-        <Pressable
-          onPress={() =>
-            setActiveTab((prev) => (prev === 'letters' ? 'matras' : 'letters'))
-          }
-          style={[
-            styles.actionBtn,
-            { backgroundColor: colors.surfaceHover, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.actionBtnText, { color: colors.text }]}>
-            {activeTab === 'letters' ? 'ਾ ਿ ਮਾਤਰਾ' : 'ੳ ਅ ਅੱਖਰ'}
-          </Text>
-        </Pressable>
+      {/* Bottom Actions */}
+      <View
+        style={[
+          styles.bottomBar,
+          { borderTopColor: colors.border },
+        ]}
+      >
+        <View style={styles.utilityRow}>
+          {/* Space */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Insert Space"
+            onPress={() => onKeyPress(' ')}
+            style={({ pressed }) => [
+              styles.spaceButton,
+              {
+                backgroundColor: pressed
+                  ? colors.accentSoft
+                  : colors.surfaceHover,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Text style={[styles.utilityText, { color: colors.text }]}>
+              Space
+            </Text>
+          </Pressable>
 
-        <Pressable
-          onPress={() => onKeyPress(' ')}
-          style={[
-            styles.spaceBtn,
-            { backgroundColor: colors.surfaceHover, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.actionBtnText, { color: colors.text }]}>
-            ਖਾਲੀ ਥਾਂ (Space)
-          </Text>
-        </Pressable>
+          {/* Backspace */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Backspace"
+            onPress={onBackspace}
+            style={({ pressed }) => [
+              styles.utilityButton,
+              {
+                backgroundColor: pressed
+                  ? colors.accentSoft
+                  : colors.surfaceHover,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Text style={[styles.utilityText, { color: colors.text }]}>
+              ⌫
+            </Text>
+          </Pressable>
 
-        <Pressable
-          onPress={onBackspace}
-          style={[
-            styles.actionBtn,
-            { backgroundColor: colors.surfaceHover, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.actionBtnText, { color: colors.text }]}>
-            ⌫ ਮਿਟਾਓ
-          </Text>
-        </Pressable>
+          {/* Clear */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear text"
+            onPress={onClear}
+            style={({ pressed }) => [
+              styles.utilityButton,
+              {
+                backgroundColor: pressed
+                  ? colors.accentSoft
+                  : colors.surfaceHover,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Text style={[styles.utilityText, { color: colors.error }]}>
+              Clear
+            </Text>
+          </Pressable>
+        </View>
 
-        <Pressable
-          onPress={onClear}
-          style={[
-            styles.actionBtn,
-            {
-              backgroundColor: colors.surfaceHover,
-              borderColor: colors.borderSubtle,
-            },
-          ]}
-        >
-          <Text style={[styles.actionBtnText, { color: colors.error }]}>
-            ਸਾਫ਼
-          </Text>
-        </Pressable>
+        {/* Search */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Search Gurbani"
           onPress={onSearch}
-          style={[
-            styles.searchBtn,
-            { backgroundColor: colors.primary, borderColor: colors.primary },
+          style={({ pressed }) => [
+            styles.searchButton,
+            {
+              backgroundColor: pressed
+                ? colors.accent
+                : colors.primary,
+            },
           ]}
         >
-          <IconSearch size={15} color={colors.onPrimary} />
-          <Text style={[styles.searchBtnText, { color: colors.onPrimary }]}>
-            Search
+          <IconSearch size={17} color={colors.onPrimary} />
+
+          <Text
+            style={[
+              styles.searchButtonText,
+              { color: colors.onPrimary },
+            ]}
+          >
+            Search Gurbani
           </Text>
         </Pressable>
       </View>
@@ -244,121 +329,146 @@ export const PunjabiKeyboard = ({
 const styles = StyleSheet.create({
   container: {
     borderWidth: 1,
-    borderRadius: RADII.lg,
+    borderRadius: 20,
     padding: SPACING.md,
     marginTop: SPACING.xs,
-    gap: SPACING.sm,
+    gap: SPACING.md,
+    overflow: 'hidden',
   },
+
   headerRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
   },
-  titleGroup: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: SPACING.xs,
+
+  headerTitleGroup: {
+    gap: 3,
   },
+
   title: {
     fontFamily: FONTS.gurbaniBold,
-    fontSize: 15,
+    fontSize: 17,
   },
+
   subtitle: {
-    fontFamily: FONTS.gurbaniRegular,
-    fontSize: 12,
+    fontFamily: FONTS.uiRegular,
+    fontSize: 11,
   },
+
   closeBtn: {
-    width: 30,
-    height: 30,
+    width: 34,
+    height: 34,
     borderRadius: RADII.full,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
+
+  tabsContainer: {
+    borderRadius: RADII.md,
+    padding: 4,
+  },
+
   tabsRow: {
-    gap: SPACING.sm,
-    paddingVertical: 2,
-  },
-  tabBtn: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 6,
-    borderRadius: RADII.full,
-    borderWidth: 1,
-  },
-  tabText: {
-    fontFamily: FONTS.gurbaniMedium,
-    fontSize: 12,
-  },
-  gridBlock: {
     gap: 5,
   },
+
+  tabBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+  },
+
+  tabText: {
+    fontFamily: FONTS.uiSemiBold,
+    fontSize: 12,
+  },
+
+  section: {
+    gap: 6,
+  },
+
   sectionLabel: {
     fontFamily: FONTS.gurbaniMedium,
     fontSize: 12,
     marginBottom: 2,
   },
+
   gridRow: {
     flexDirection: 'row',
-    gap: 5,
+    gap: 6,
   },
-  gridRowCompact: {
-    flexDirection: 'row',
-    gap: 4,
-  },
+
   keyButton: {
-    height: 40,
-    borderRadius: RADII.sm,
+    height: 43,
+    borderRadius: 10,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    elevation: 1,
   },
+
   keyFlex: {
     flex: 1,
   },
+
   keyText: {
     fontFamily: FONTS.gurbaniMedium,
-    fontSize: 19,
+    fontSize: 21,
+    textAlign: 'center',
   },
+
   bottomBar: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: SPACING.md,
+    gap: SPACING.sm,
+  },
+
+  utilityRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    paddingTop: SPACING.sm,
-    borderTopWidth: 1,
-  },
-  actionBtn: {
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 8,
-    borderRadius: RADII.sm,
-    borderWidth: 1,
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 8,
   },
-  spaceBtn: {
+
+  utilityButton: {
     flex: 1,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 8,
-    borderRadius: RADII.sm,
+    minHeight: 42,
+    borderRadius: 10,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionBtnText: {
-    fontFamily: FONTS.gurbaniMedium,
-    fontSize: 12,
-  },
-  searchBtn: {
-    minHeight: 34,
-    paddingHorizontal: SPACING.sm,
-    borderRadius: RADII.sm,
+
+  spaceButton: {
+    flex: 2,
+    minHeight: 42,
+    borderRadius: 10,
     borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  utilityText: {
+    fontFamily: FONTS.uiSemiBold,
+    fontSize: 12,
+    textAlign: 'center',
+  },
+
+  searchButton: {
+    height: 45,
+    width: '100%',
+    borderRadius: RADII.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 9,
   },
-  searchBtnText: {
-    fontFamily: FONTS.uiSemiBold,
-    fontSize: 11,
+
+  searchButtonText: {
+    fontFamily: FONTS.uiBold,
+    fontSize: 13,
   },
 });
 
