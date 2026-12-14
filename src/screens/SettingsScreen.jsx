@@ -21,6 +21,7 @@ import {
   IconBook,
   IconBookOpen,
   IconHeadphones,
+  IconHeart,
   IconInfo,
   IconMoon,
   IconSun,
@@ -765,6 +766,15 @@ export const SettingsScreen = ({ navigation }) => {
           colors={colors}
           isDark={isDark}
         >
+          <SettingRow
+            icon={IconHeart}
+            title="Seva"
+            value="Support ShabadSetu"
+            colors={colors}
+            isDark={isDark}
+            onPress={() => navigation.navigate('Seva')}
+          />
+
           <SettingRow
             icon={IconInfo}
             title="About ShabadSetu"

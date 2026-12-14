@@ -196,7 +196,9 @@ jest.mock('react-native-google-mobile-ads', () => {
     },
     BannerAd: props => <View {...props} />,
     BannerAdSize: {
+      BANNER: 'BANNER',
       ANCHORED_ADAPTIVE_BANNER: 'ANCHORED_ADAPTIVE_BANNER',
+      LARGE_ANCHORED_ADAPTIVE_BANNER: 'LARGE_ANCHORED_ADAPTIVE_BANNER',
     },
     AdEventType: {
       LOADED: 'loaded',
@@ -214,3 +216,14 @@ jest.mock('react-native-google-mobile-ads', () => {
     },
   };
 });
+
+jest.mock('react-native-razorpay', () => ({
+  __esModule: true,
+  default: {
+    open: jest.fn(async () => ({
+      razorpay_payment_id: 'pay_mock_123',
+      razorpay_order_id: 'order_mock_123',
+      razorpay_signature: 'sig_mock_123',
+    })),
+  },
+}));

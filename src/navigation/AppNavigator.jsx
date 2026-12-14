@@ -28,6 +28,7 @@ import { ProgressScreen } from '../screens/ProgressScreen';
 import { AboutScreen } from '../screens/AboutScreen';
 import { HukamnamaScreen } from '../screens/HukamnamaScreen';
 import { SimranCounterScreen } from '../screens/SimranCounterScreen';
+import { SevaScreen } from '../screens/SevaScreen';
 
 import { MiniPlayer } from '../components/MiniPlayer';
 
@@ -394,6 +395,12 @@ export const AppNavigator = () => {
         name="SimranCounter"
         component={SimranCounterScreen}
         options={{ title: 'Waheguru Simran' }}
+      />
+
+      <RootStack.Screen
+        name="Seva"
+        component={SevaScreen}
+        options={{ headerShown: false }}
       />
     </RootStack.Navigator>
   );

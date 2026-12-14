@@ -14,9 +14,10 @@ import {
 const adUnitId = AD_UNIT_IDS.banner;
 const RETRY_DELAYS_MS = [4000, 10000, 20000];
 
-const AdBanner = () => {
+const AdBanner = ({ pinned = false, style }) => {
   const [sdkReady, setSdkReady] = useState(isAdsInitialized);
   const [bannerAttempt, setBannerAttempt] = useState(0);
+  const [adLoaded, setAdLoaded] = useState(false);
   const retryTimerRef = useRef(null);
   const mountedRef = useRef(true);
 
@@ -45,12 +46,26 @@ const AdBanner = () => {
   }
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        pinned && styles.pinnedContainer,
+        pinned && adLoaded && styles.pinnedContainerLoaded,
+        style,
+      ]}
+    >
       <BannerAd
         key={`banner-${bannerAttempt}`}
         unitId={adUnitId}
-        size={BannerAdSize.LARGE_ANCHORED_ADAPTIVE_BANNER}
+        size={
+          pinned
+            ? BannerAdSize.ANCHORED_ADAPTIVE_BANNER
+            : BannerAdSize.LARGE_ANCHORED_ADAPTIVE_BANNER
+        }
         onAdLoaded={() => {
+          if (mountedRef.current) {
+            setAdLoaded(true);
+          }
           if (retryTimerRef.current) {
             clearTimeout(retryTimerRef.current);
             retryTimerRef.current = null;
@@ -58,6 +73,9 @@ const AdBanner = () => {
         }}
         onAdFailedToLoad={error => {
           console.warn('AdMob banner failed:', error?.code, error?.message);
+          if (mountedRef.current) {
+            setAdLoaded(false);
+          }
           if (
             bannerAttempt < RETRY_DELAYS_MS.length &&
             !retryTimerRef.current
@@ -83,6 +101,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginVertical: 16,
     overflow: 'hidden',
+  },
+  pinnedContainer: {
+    marginVertical: 0,
+  },
+  pinnedContainerLoaded: {
+    paddingTop: 2,
+    paddingBottom: 0,
   },
 });
 

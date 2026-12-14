@@ -399,11 +399,13 @@ const ShabadSetuShell = ({ adsInitialized }) => {
     <View style={styles.root}>
       <StatusBar
         barStyle={
-          isDark || amritvelaMode
+          showStartupLogo
+            ? 'dark-content'
+            : isDark || amritvelaMode
             ? 'light-content'
             : 'dark-content'
         }
-        backgroundColor={colors.surface}
+        backgroundColor={showStartupLogo ? '#FFFFFF' : colors.surface}
       />
 
       <NavigationContainer
@@ -429,7 +431,7 @@ const ShabadSetuShell = ({ adsInitialized }) => {
             StyleSheet.absoluteFill,
             styles.startupOverlay,
             {
-              backgroundColor: colors.background,
+              backgroundColor: '#FFFFFF',
               opacity: splashOpacity,
             },
           ]}
@@ -437,17 +439,14 @@ const ShabadSetuShell = ({ adsInitialized }) => {
           <View
             style={[
               styles.startupLogoWrap,
-              {
-                borderColor: isDark
-                  ? colors.border
-                  : colors.border_2,
-              },
+              styles.startupLogoBorder,
             ]}
           >
             <Image
               source={appLogo}
               style={styles.startupLogo}
               resizeMode="cover"
+              fadeDuration={0}
               accessibilityLabel="ShabadSetu logo"
             />
           </View>
@@ -455,7 +454,7 @@ const ShabadSetuShell = ({ adsInitialized }) => {
           <Text
             style={[
               styles.startupTitle,
-              { color: colors.heading },
+              styles.startupTitleLight,
             ]}
           >
             ShabadSetu
@@ -464,9 +463,7 @@ const ShabadSetuShell = ({ adsInitialized }) => {
           <Text
             style={[
               styles.startupSubtitle,
-              {
-                color: colors.accentGold || colors.accent,
-              },
+              styles.startupSubtitleLight,
             ]}
           >
             ਸ਼ਬਦ ਸੇਤੁ
@@ -520,10 +517,22 @@ const styles = StyleSheet.create({
     height: '100%',
   },
 
+  startupLogoBorder: {
+    borderColor: 'rgba(10, 33, 66, 0.12)',
+  },
+
   startupTitle: {
     fontFamily: FONTS.editorialSemiBold,
     fontSize: 28,
     letterSpacing: 0.3,
+  },
+
+  startupTitleLight: {
+    color: '#0A2142',
+  },
+
+  startupSubtitleLight: {
+    color: '#9E7330',
   },
 
   startupSubtitle: {

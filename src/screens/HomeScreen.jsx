@@ -33,6 +33,7 @@ import {
   IconBookmark,
   IconCalendar,
   IconHeadphones,
+  IconHeart,
   IconInfo,
   IconLayers,
   IconMenu,
@@ -267,6 +268,7 @@ export const HomeScreen = ({ navigation }) => {
 
   const menuRoutes = [
     { label: 'Daily Hukamnama', icon: IconBookOpen, route: 'Hukamnama' },
+    { label: 'Seva', icon: IconHeart, route: 'Seva' },
     { label: 'My Library', icon: IconBookmark, route: 'Library' },
     { label: 'Sehaj Paath Tracker', icon: IconCalendar, route: 'Progress' },
     { label: 'Settings', icon: IconSettings, route: 'Settings' },
@@ -285,7 +287,7 @@ export const HomeScreen = ({ navigation }) => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        style={{ backgroundColor: colors.background }}
+        style={[styles.flexOne, { backgroundColor: colors.background }]}
         contentContainerStyle={styles.content}
       >
         {/* ============================================ */}
@@ -911,10 +913,16 @@ export const HomeScreen = ({ navigation }) => {
               {dashboardError}
             </Text>
           )}
-
-          <AdBanner />
         </View>
       </ScrollView>
+
+      <AdBanner
+        pinned
+        style={[
+          styles.pinnedAdWrap,
+          { backgroundColor: colors.background },
+        ]}
+      />
 
       {/* ============================================ */}
       {/* OVERFLOW MENU MODAL */}
@@ -1028,7 +1036,11 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    paddingBottom: 32,
+    paddingBottom: 24,
+  },
+
+  pinnedAdWrap: {
+    width: '100%',
   },
 
   sectionsStack: {
